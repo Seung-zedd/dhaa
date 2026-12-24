@@ -250,7 +250,7 @@ moai cc
 ```
 
 - `moai init`은 실행하지 않습니다. 스냅샷에 `.moai/config`와 `.claude/settings.json`이 이미 들어 있습니다.
-- `LICENSE`와 `THIRD_PARTY_NOTICES.md`는 남깁니다(MoAI-ADK Apache License 2.0 고지).
+- `LICENSE`, `LICENSING.md`, `THIRD_PARTY_NOTICES.md`, `licenses/` 및 포함된 외부 자료의 NOTICE와 저작권 고지를 보존합니다.
 - `PRD.md`를 앱 루트에 두고 세션을 엽니다. 자세한 절차와 트러블슈팅은 `development_pipeline_guideline.md` 1단계를 참고하세요.
 
 현재 MoAI workflow 예시:

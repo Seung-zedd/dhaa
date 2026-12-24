@@ -4,7 +4,7 @@ DHAA evaluates interoperability with external agentic development harnesses and 
 
 Unless explicitly stated otherwise, these projects are **research, reference, or interoperability targets** and are not relicensed by DHAA. Their source code, trademarks, and other copyrighted materials remain subject to their respective licenses and ownership.
 
-DHAA itself is licensed under the [MIT License](LICENSE).
+DHAA-authored material is licensed under the [MIT License](LICENSE). Third-party material retains its applicable upstream terms; see [LICENSING.md](LICENSING.md).
 
 ## External Projects
 
@@ -35,3 +35,9 @@ When an experiment requires incorporating third-party source code, prompts, temp
 ---
 
 This notice is informational and does not replace the license terms of any third-party project. Refer to each upstream project's license for the authoritative terms.
+
+## Provenance and planned imports
+
+The existing [MoAI third-party notice](.claude/rules/moai/NOTICE.md) is retained verbatim, including its historical license statements. Current MoAI upstream LICENSE is Apache-2.0; the exact imported revision and historical terms remain to be reconciled. A copy of the current upstream license is provided at [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt). This does not establish the license of every historical import.
+
+[SenPi](https://github.com/code-yeongyu/senpi/blob/main/LICENSE) (MIT; copyright 2025 Mario Zechner and 2026 Yeongyu Kim and senpi contributors) is a prospective selective-porting target. [OmO](https://github.com/code-yeongyu/oh-my-openagent/blob/dev/LICENSE.md) (SUL-1.0 for covered material) is also a prospective target. These entries do not assert that either project's code has been imported. Verify the exact source revision and component-specific terms before incorporation.

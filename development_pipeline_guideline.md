@@ -49,7 +49,7 @@
   2. **dhaa 전용 문서 삭제**: 엔진이 아니라 dhaa 프로젝트 자체를 설명하는 파일만 지운다.
      - `rm README.md README.en.md README.ja.md README.zh.md` (앱 README는 따로 작성)
      - `rm -rf docs/wiki` (dhaa 실험 기록)
-     - **유지**: `LICENSE`, `THIRD_PARTY_NOTICES.md` — MoAI-ADK(Apache License 2.0) 자료가 함께 들어오므로 고지를 같이 둔다.
+     - **유지**: `LICENSE`, `LICENSING.md`, `THIRD_PARTY_NOTICES.md`, `licenses/` 및 포함된 외부 자료의 NOTICE와 저작권 고지.
   3. **`moai init`은 실행하지 않는다**: 스냅샷에 `.moai/config`가 이미 들어 있어서 바이너리가 초기화된 프로젝트로 인식한다(검증됨, 2026-10-14: `git archive`로 복사한 폴더에서 `moai status` → `Status: Initialized`, `project.name`은 빈 값). `moai init`을 다시 돌리면 `.moai/status_line.sh`가 생성되고 `settings.json`의 `statusLine`이 이 파일을 가리키도록 바뀌므로, 실행했다면 아래 트러블슈팅의 statusLine 항목대로 되돌린다.
   4. **머신별 설정 확인**: 스냅샷의 `.claude/settings.json`에는 statusLine(`npx -y ccstatusline@latest`)과 검증된 `env.PATH`가 이미 들어 있다. 다만 `env.PATH`에는 사용자 경로(`C:\Users\<사용자명>\...`)가 하드코딩돼 있으므로, 다른 머신이나 다른 계정에서는 이 경로부터 고친다(아래 트러블슈팅의 env.PATH 항목 참고).
   5. *(수동 작업)*: 기존에 빌드된 구글 독스 기반의 **`PRD.md`** 파일을 앱 폴더 루트에 배치
