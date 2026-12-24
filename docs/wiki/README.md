@@ -10,24 +10,20 @@ MoAI-ADK를 기준으로 외부 에이전트 프레임워크를 조사한 결과
 ## 문서 목록
 
 | 문서 | 대상 | 레이어 | 한 줄 요약 |
-|---|---|---|---|
+|---|---|---|
 | [moai-adk.md](moai-adk.md) | MoAI-ADK (현재 사용 중) | 프로세스·거버넌스 | SPEC 문서 생명주기와 추적성을 규칙으로 강제하는 방법론 엔진 |
-| [ecc.md](ecc.md) | [affaan-m/ECC](https://github.com/affaan-m/ECC) | 콘텐츠·카탈로그 | 에이전트 67 / 스킬 281을 여러 하네스에 공급하는 대규모 카탈로그 |
 | [oh-my-openagent.md](oh-my-openagent.md) | [code-yeongyu/oh-my-openagent](https://github.com/code-yeongyu/oh-my-openagent) | 런타임·하네스 | 편집 툴·LSP·모델 라우팅 등 도구 자체를 교체하는 OpenCode 플러그인 |
 
 ---
 
-## 핵심 결론 — 세 프로젝트는 경쟁 관계가 아니다
+## 핵심 결론 — 두 프로젝트는 경쟁 관계가 아니다
 
-셋 다 스스로를 "에이전트 OS"라고 부르지만, 실제로 건드리는 지점이 서로 다릅니다.
+두 프로젝트 모두 스스로를 "에이전트 OS"라고 부르지만, 실제로 건드리는 지점이 서로 다릅니다.
 
 ```
 ┌─────────────────────────────────────────────┐
 │  프로세스 / 거버넌스   →  MoAI-ADK          │  어떻게 일할 것인가
 │  (SPEC, TRUST 5, 추적성)                    │
-├─────────────────────────────────────────────┤
-│  콘텐츠 / 카탈로그     →  ECC               │  무엇을 쓸 수 있는가
-│  (에이전트, 스킬, 커맨드)                    │
 ├─────────────────────────────────────────────┤
 │  런타임 / 하네스       →  OmO               │  도구가 어떻게 동작하는가
 │  (편집 툴, LSP, 모델 라우팅, MCP 수명)       │
@@ -40,33 +36,30 @@ MoAI-ADK를 기준으로 외부 에이전트 프레임워크를 조사한 결과
 
 ## 요약 비교표
 
-| 항목 | MoAI-ADK | ECC | OmO |
-|---|---|---|---|
-| 정체성 | 방법론 엔진 | 하네스 카탈로그 | 하네스 증강 플러그인 |
-| 실행 기반 | Claude Code (+ GLM CG 모드) | Claude Code 중심, 11개 하네스 대응 | OpenCode + Bun (Ultimate) / Codex CLI (Light) |
-| 구현 언어 | Go 바이너리 + 템플릿 | Node.js (+ Python 대시보드) | TypeScript 모노레포 (43 워크스페이스) |
-| 규모 | 에이전트 약 24, Thin Command | 에이전트 67 / 스킬 281 / 커맨드 94 | 에이전트 11 / 라이프사이클 훅 54+ |
-| 명세 관리 | SPEC 문서 3종 + EARS + 버전 HISTORY | 없음 (spec-miner로 추출만) | 없음 (Prometheus는 인터뷰형 플래너) |
-| 추적성 | REQ ID, @MX 태그, 커버리지 맵 | 없음 | 없음 |
-| 품질 게이트 | TRUST 5 + LSP 위상별 임계치 + GAN 루프 | 커버리지 80% + quality-gate | 완료 감사 기반 ulw-loop |
-| 학습·메모리 | Lessons Protocol (키워드 매칭) | Instinct (신뢰도 점수 + 자동 승격) | 세션 목표 지속 재주입 |
-| 보안 | 앱 코드 대상 (expert-security, OWASP) | **에이전트 설정 대상 (AgentShield)** | 없음 (security-research 스킬은 코드 감사) |
-| 모델 전략 | 수동 지정 (fast-worker / deep-reasoner) | 모델 라우팅 커맨드 | **카테고리 → 모델 자동 매핑** |
-| 편집 안전성 | read-before-edit 규칙 | 규칙 수준 | **Hashline 해시 앵커 (메커니즘)** |
-| 라이선스 | — | MIT | **Sustainable Use License 1.0 (비오픈소스)** |
-| 텔레메트리 | 없음 | 없음 | 기본 ON (opt-out 가능) |
+| 항목 | MoAI-ADK | OmO |
+|---|---|---|
+| 정체성 | 방법론 엔진 | 하네스 증강 플러그인 |
+| 실행 기반 | Claude Code (+ GLM CG 모드) | OpenCode + Bun (Ultimate) / Codex CLI (Light) |
+| 구현 언어 | Go 바이너리 + 템플릿 | TypeScript 모노레포 (43 워크스페이스) |
+| 규모 | 에이전트 약 24, Thin Command | 에이전트 11 / 라이프사이클 훅 54+ |
+| 명세 관리 | SPEC 문서 3종 + EARS + 버전 HISTORY | 없음 (Prometheus는 인터뷰형 플래너) |
+| 추적성 | REQ ID, @MX 태그, 커버리지 맵 | 없음 |
+| 품질 게이트 | TRUST 5 + LSP 위상별 임계치 + GAN 루프 | 완료 감사 기반 ulw-loop |
+| 학습·메모리 | Lessons Protocol (키워드 매칭) | 세션 목표 지속 재주입 |
+| 보안 | 앱 코드 대상 (expert-security, OWASP) | 없음 (security-research 스킬은 코드 감사) |
+| 모델 전략 | 수동 지정 (fast-worker / deep-reasoner) | **카테고리 → 모델 자동 매핑** |
+| 편집 안전성 | read-before-edit 규칙 | **Hashline 해시 앵커 (메커니즘)** |
+| 라이선스 | — | **Sustainable Use License 1.0 (비오픈소스)** |
+| 텔레메트리 | 없음 | 기본 ON (opt-out 가능) |
 
 ---
 
 ## 이식 후보 (우선순위 순)
 
 | 순위 | 출처 | 아이디어 | 왜 필요한가 |
-|---|---|---|---|
+|---|---|---|
 | 1 | OmO | 카테고리 기반 모델 라우팅 | 서브에이전트 스폰 시 모델 상속 사고를 규칙으로 차단. 현재 수동 지정에 의존 |
-| 2 | ECC | AgentShield 단발 감사 | `.claude/settings.json`·훅·MCP 설정 자체를 점검하는 축이 MoAI에 없음 |
-| 3 | OmO | 계층형 AGENTS.md (`/init-deep`) | 프로젝트 확장 시 단일 CLAUDE.md 로드 병목 대비 |
-| 4 | ECC | 프롬프트 인젝션 방어 베이스라인 | CLAUDE.md 상단 6줄 블록. 비용 거의 0 |
-| 5 | ECC | Instinct의 신뢰도 임계치 + 주입 개수 상한 | Lessons Protocol에 개념만 차용 |
+| 2 | OmO | 계층형 AGENTS.md (`/init-deep`) | 프로젝트 확장 시 단일 CLAUDE.md 로드 병목 대비 |
 
 참고 전용(도입 불가): OmO Hashline — Claude Code의 Edit 툴을 교체할 수 없음. 단 "편집 툴이 모델보다 큰 레버"라는 관점은 read-before-edit 규칙을 느슨하게 다루면 안 되는 근거로 유효.
 
@@ -74,6 +67,6 @@ MoAI-ADK를 기준으로 외부 에이전트 프레임워크를 조사한 결과
 
 ## 조사 방법과 한계
 
-- 세 문서 모두 **저장소 공개 파일 직접 열람** 기준입니다. 각 문서 상단에 실제 읽은 파일 목록을 명시했습니다.
-- ECC·OmO의 성능 수치는 **전부 메인테이너 자체 보고값**이며 외부 벤치마크가 아닙니다. 인용 시 출처를 함께 밝혔습니다.
+- 두 문서 모두 **저장소 공개 파일 직접 열람** 기준입니다. 각 문서 상단에 실제 읽은 파일 목록을 명시했습니다.
+- OmO의 성능 수치는 **전부 메인테이너 자체 보고값**이며 외부 벤치마크가 아닙니다. 인용 시 출처를 함께 밝혔습니다.
 - 실행 검증(설치·구동)은 하지 않았습니다. 문서와 코드 구조 기반 분석입니다.

@@ -217,7 +217,7 @@ moai cc
 ```
 
 - `moai init`は実行しません。snapshotに`.moai/config`と`.claude/settings.json`がすでに含まれています。
-- `LICENSE`と`THIRD_PARTY_NOTICES.md`は残します(MoAI-ADK Apache License 2.0の告知)。
+- `LICENSE`、`LICENSING.md`、`THIRD_PARTY_NOTICES.md`、`licenses/`、および該当する上流のNOTICEと著作権表示を保持します。
 - sessionを開く前に`PRD.md`をappのrootに置きます。詳しい手順とtroubleshootingは`development_pipeline_guideline.md`の1段階を参照してください。
 
 現在のMoAI workflowは `/moai project → plan → run → loop/fix → sync` ですが、これは安定したDHAA APIではなく一つの **orchestration reference** です。

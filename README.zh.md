@@ -217,7 +217,7 @@ moai cc
 ```
 
 - 不要运行 `moai init`。snapshot 中已经包含 `.moai/config` 和 `.claude/settings.json`。
-- 保留 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`（MoAI-ADK Apache License 2.0 声明）。
+- 保留 `LICENSE`、`LICENSING.md`、`THIRD_PARTY_NOTICES.md`、`licenses/` 以及适用的上游 NOTICE 和版权声明。
 - 打开 session 之前，将 `PRD.md` 放在 app 根目录。完整步骤与 troubleshooting 请参阅 `development_pipeline_guideline.md` 第 1 阶段。
 
 当前 MoAI workflow 为 `/moai project → plan → run → loop/fix → sync`，它只是一个 **orchestration reference**，不是稳定的 DHAA API。
