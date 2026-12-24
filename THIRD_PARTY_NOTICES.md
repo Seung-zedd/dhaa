@@ -11,7 +11,6 @@ DHAA-authored material is licensed under the [MIT License](LICENSE). Third-party
 | Project | License | Relationship to DHAA |
 |---|---|---|
 | [MoAI-ADK](https://github.com/modu-ai/moai-adk) | Apache License 2.0 | Current reference implementation and interoperability target |
-| [Everything Claude Code (ECC)](https://github.com/affaan-m/ECC) | MIT License | Interoperability and harness-agnostic experiment target |
 | [Oh My OpenAgent (OMO)](https://github.com/code-yeongyu/oh-my-openagent) | Sustainable Use License 1.0 | Interoperability and harness-agnostic experiment target |
 
 ## License Boundaries
@@ -23,7 +22,6 @@ Third-party code or other copyrighted material incorporated into DHAA, if any, r
 In particular:
 
 - **MoAI-ADK** materials are subject to the Apache License 2.0 where applicable.
-- **Everything Claude Code (ECC)** materials are subject to its MIT License where applicable.
 - **Oh My OpenAgent (OMO)** materials are subject to its Sustainable Use License 1.0 where applicable. That license includes restrictions on commercial use and redistribution; DHAA's interoperability experiments do not override those restrictions.
 
 ## Interoperability Policy

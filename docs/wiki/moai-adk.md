@@ -17,7 +17,7 @@ MoAI-ADK가 최적화하는 대상은 **작업 방식의 정확성과 추적 가
 
 ---
 
-## 2. 핵심 자산 — 다른 두 프레임워크에 없는 것
+## 2. 핵심 자산 — OmO와 비교한 특징
 
 ### SPEC 문서 생명주기
 
@@ -158,13 +158,10 @@ MoAI v3.x, `secure-file-upload`, DHAA authority-chain, 최신 PillWriter `main`�
 
 | 공백 | 설명 | 참고 출처 |
 |---|---|---|
-| 에이전트 설정 보안 | `expert-security`는 앱 코드를 본다. `.claude/settings.json`·훅·MCP 설정 자체를 감사하는 축이 없음 | [ECC — AgentShield](ecc.md) |
 | 모델 선택 자동화 | 서브에이전트 스폰 시 모델 지정이 오케스트레이터 수동 판단에 의존 | [OmO — 카테고리 라우팅](oh-my-openagent.md) |
-| 학습 메모리의 신뢰도 | Lessons Protocol은 키워드 매칭 + 최근성. 신뢰도 임계치·주입 개수 상한 없음 | [ECC — Instinct](ecc.md) |
-| 프롬프트 인젝션 방어 | CLAUDE.md에 방어 베이스라인 블록이 없음 | [ECC](ecc.md) |
 | 컨텍스트 계층화 | 단일 CLAUDE.md 로드. 디렉토리별 컨텍스트 분할 개념 없음 | [OmO — `/init-deep`](oh-my-openagent.md) |
 | MCP 수명 관리 | `.mcp.json` 상시 등록 → 컨텍스트 비용 항상 지불 | [OmO — 스킬 임베디드 MCP](oh-my-openagent.md) |
-| 단일 하네스 종속 | Claude Code 전용 (+ GLM CG 모드) | [ECC](ecc.md), [OmO](oh-my-openagent.md) |
+| 단일 하네스 종속 | Claude Code 전용 (+ GLM CG 모드) | [OmO](oh-my-openagent.md) |
 | execution feedback-edge protocol | failed `UNIT` scoped retry와 accepted runtime result → reusable splitter/planner constraint를 공통 graph contract로 정형화한 SSOT는 확인되지 않음. authority/reversibility는 DHAA authority-chain, evidence/engineering resolution은 PillWriter `main`에서 별도 해결됨 | 외부 agent graph pattern 교차 검증 |
 
 ---
@@ -173,7 +170,7 @@ MoAI v3.x, `secure-file-upload`, DHAA authority-chain, 최신 PillWriter `main`�
 
 공백은 있지만 **교체 사유는 아닙니다.**
 
-ECC와 OmO 어느 쪽으로 가도 SPEC 문서 생명주기·추적성·리뷰 파이프라인을 통째로 잃습니다.
+OmO로 전환하면 SPEC 문서 생명주기·추적성·리뷰 파이프라인을 통째로 잃습니다.
 PillWriter는 SPEC 문서 세트와 그 위에 발전시킨 evidence-first review governance가 자산인 프로젝트이므로 그 손실이 이득보다 큽니다.
 
 올바른 방향은 **레이어별 부분 이식**입니다. 현재 agent-graph 관점의 신규 검토 대상은 이미 흡수된 topology/authority/class-gate를 재구현하는 것이 아니라, **execution-level correction edge와 learning edge를 공통 protocol로 만들 가치가 있는지** 검증하는 것입니다. 우선순위는 [README.md](README.md)의 이식 후보 표를 참조하십시오.
