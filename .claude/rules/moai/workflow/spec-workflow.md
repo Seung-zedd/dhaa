@@ -157,7 +157,7 @@ Tier field in frontmatter: optional. The `tier:` YAML field carries the classifi
 
 Section A-E delegation template (`manager-develop-prompt-template.md`): REQUIRED for Tier M/L delegations, OPTIONAL for Tier S. Tier S delegations MAY use minimal prompts (~500-800 tokens) covering only goal + deliverables + constraints + self-verification. See `.claude/rules/moai/development/manager-develop-prompt-template.md` § Applicability.
 
-plan-auditor escalation: iter(N+1) aggregate score lower than iter(N) triggers a STOP signal and scope-reduction proposal — no unconditional further iteration. Maximum 3 plan-auditor iterations per SPEC plan-phase; after iter3, escalate via PASS-with-debt OR scope-reduction OR explicit user override. See `.claude/agents/moai/plan-auditor.md` § Retry Loop Contract.
+plan-auditor escalation: iter(N+1) aggregate score lower than iter(N) triggers a STOP signal and scope-reduction proposal — no unconditional further iteration. Stop at the applicable plan-phase limit (at most 3 iterations per SPEC). Escalate unresolved findings with the actual verdict. Scope reduction or further work requires authorization and revalidation; neither debt nor override grants PASS or extends the cap. See `.claude/agents/moai/plan-auditor.md` § Retry Loop Contract.
 
 Anti-pattern: classifying a 1000+ LOC SPEC as Tier S to skip overhead. Mitigation: plan-auditor first-pass score regression triggers a tier-up suggestion to the user; the Tier field is recorded in the SPEC for retrospective audit.
 
@@ -322,22 +322,24 @@ Plan to Run:
 - Gate: `/moai run` Phase 1 (Plan Audit Gate) executes automatically before any implementation.
   See "Phase 1: Plan Audit Gate" section below for details.
 - [ZONE:Evolvable] Plan Audit Gate skip policy (single authoritative contract):
-  the orchestrator MAY skip Phase 1 re-execution and proceed directly to
-  Phase 1 **IF AND ONLY IF ALL THREE** of the following hold for the most recent
-  plan-auditor verdict on the SPEC:
+  Mechanical eligibility to omit redundant auditor execution requires **ALL THREE**
+  conditions for the final applicable plan-phase review:
     1. **Verdict is `PASS`** (NOT FAIL, NOT INCONCLUSIVE, NOT BYPASSED).
     2. **Overall score ≥ the SPEC's per-tier PASS threshold** — Tier S `0.75`,
        Tier M `0.80`, Tier L `0.85` (matching § SPEC Complexity Tier). The flat
        `≥ 0.90` predicate is RETIRED (SPEC-AUDIT-SNAPSHOT-001 A2): a SPEC whose
-       plan-phase audit verdict legitimately PASSED is skip-eligible by default.
+       plan-phase audit verdict legitimately PASSED meets the score condition at its tier threshold.
        The Go codification is `internal/runtime.SkipEligibleByScore(tier, score)`.
     3. **Artifact-hash unchanged** since that verdict — no plan-phase artifact
        has been modified since the audit that produced the verdict (equivalently
        on Route B: no plan-PR commit has landed since that verdict). The
        mechanical hash subject is the `ComputeHash` plan-artifact set — see
        § Report Persistence for the tier-conditional subject list.
-  If ANY of the three fails, Phase 1 re-executes (the gate is never disabled by
-  harness level; see Gate Entry Condition below). When the skip is taken, the
+  If ANY condition fails, require a fresh independent audit. Even on a mechanical hit,
+  reuse only attributable evidence for the same target and scope with verified independence
+  and still-valid premises (including relevant PRD and prerequisite SPEC versions).
+  Revalidate affected evidence if premises changed or cannot be verified; hold if unresolved.
+  Never skip current prerequisites or Human Gates. When the skip is taken, the
   skip decision AND the three satisfied conditions MUST be recorded in the
   run-phase delegation prompt (Section A: Context) so downstream actors
   (manager-develop, auditors) can verify the skip rationale. This is the ONE
@@ -346,8 +348,7 @@ Plan to Run:
   divergent condition set. Origin: the workflow-optimization layer (redundant
   audit re-execution removal). SPEC-AUDIT-SNAPSHOT-001 (A1+A2) retired the
   prior 4th condition ("Within 24h") and aligned the 2nd condition to per-tier
-  PASS: the cache is now sticky (hash-only validity, no time bound) so a
-  legitimately-passed SPEC with unchanged artifacts stays skip-eligible.
+  PASS. There is no time bound; an unchanged hash alone cannot establish validity.
   This skip is distinct from Implementation Kickoff Approval: skip-eligibility
   governs ONLY Phase 1 verdict re-execution — it NEVER auto-bypasses the
   plan-to-implement human gate (the mandatory blocking `AskUserQuestion` gate;
@@ -365,15 +366,15 @@ Plan to Run:
 ## Phase 1: Plan Audit Gate
 
 The Plan Audit Gate is a mandatory protocol executed at the start of every `/moai run` invocation,
-before any implementation phase begins. The gate invokes the plan-auditor subagent to independently
-review all SPEC plan artifacts. It prevents unreviewed or incomplete SPEC artifacts from entering
+before any implementation phase begins. Require independent plan-auditor review of applicable
+artifacts; omit redundant execution only under the canonical skip policy above. It prevents unreviewed or incomplete SPEC artifacts from entering
 the implementation phase.
 
 ### Gate Entry Condition
 
 - Triggered on every `/moai run <SPEC-ID>` invocation
 - Applies to every `/moai run` invocation (workflows/run.md)
-- Cannot be skipped by harness level — gate is never disabled, not even on `minimal`
+- Mandatory even on `minimal`. Level may adjust review depth and iteration limits, never defect severity, mandatory criteria, independence or Human Gates.
 
 ### Depends_on Pre-flight Check
 
@@ -397,16 +398,18 @@ The `--ignore-deps` flag and `.moai/logs/depends-on-override.log` path are liter
 
 | Verdict | Meaning | Action |
 |---------|---------|--------|
-| `PASS` | All must-pass criteria met | Persist to progress.md, proceed to Phase 1 |
-| `FAIL` | One or more must-pass criteria failed | Block Phase 1, surface report, AskUserQuestion |
-| `BYPASSED` | User passed `--skip-audit` or set `MOAI_SKIP_PLAN_AUDIT=1` | Record bypass in report, proceed |
-| `INCONCLUSIVE` | Auditor timed out, errored, or returned malformed output | Block, AskUserQuestion (retry/proceed/abort) |
+| `PASS` | Valid independent evidence, mandatory criteria and tier score satisfied | Persist to progress.md; advance only with remaining prerequisites met |
+| `FAIL` | Mandatory audit failed | Block, preserve findings and report, AskUserQuestion |
+| `BYPASSED` | Audit not performed | Record bypass; gate unmet |
+| `INCONCLUSIVE` | Timeout, error or malformed output | Block; retry within limits or hold/abort |
+
+Record unsupported or unknown capability, checks not run and execution errors separately from confirmed defects.
 
 ### Report Persistence
 
 Two report streams coexist deliberately in `.moai/reports/plan-audit/`; they are distinct by design and mutually cross-referenced here and in `.claude/agents/moai/plan-auditor.md` § Output Format:
 
-- **plan-phase review stream** — `{SPEC-ID}-review-{N}.md`, iteration-based. Written by the plan-auditor during plan-phase adversarial review; iteration `N` follows the plan-auditor Retry Loop Contract (max 3). Consumed by the plan workflow's assembly/annotation cycle.
+- **plan-phase review stream** — `{SPEC-ID}-review-{N}.md`, iteration-based. Written by the plan-auditor during plan-phase adversarial review; iteration `N` follows the plan-auditor Retry Loop Contract (max 3). Consumed by the plan workflow's assembly/annotation cycle. The final applicable review supplies the reuse verdict, never a daily record, progress entry or prior hit. Preserve target version, premises, evidence limitations and open findings.
 - **run-gate stream** — `<SPEC-ID>-<YYYY-MM-DD>.md`, date-based. Written by the Phase 1 Plan Audit Gate (`internal/runtime/audit_report.go`). Every gate call persists a record here; multiple calls on the same day append to the same file. This date-file is the verdict **record surface** only — it is never the hash subject for skip-eligibility (see below).
 
 Skip-eligibility inputs (normative, matching the Go implementation): (a) the "most recent plan-auditor verdict" the run-gate consults is the plan-phase review stream's **final-iteration verdict**; (b) the artifact-hash check recomputes and compares the **plan-artifact hash** — `internal/runtime/audit_cache.go` `ComputeHash` hashes the SPEC directory's plan artifacts (the union subject set below) as whitespace-normalized SHA-256, with cache key = (specID, planArtifactHash); (c) the run-gate stream's date-file records the verdict but is not hashed.
@@ -419,9 +422,9 @@ Reports in both streams are local artifacts (gitignored).
 
 ### Grace Window
 
-7-day grace window after the previous merge: FAIL verdicts emit warnings only (FAIL_WARNED),
-not blocking. After grace window expires, FAIL verdicts block Phase 1 unconditionally.
-Grace window start: `.moai/state/audit-gate-merge-at.txt` (ISO-8601 timestamp).
+Historical 7-day grace records (`FAIL_WARNED`) retain the underlying blocking FAIL.
+Neither elapsed time nor warning presentation authorizes progression or reuse as PASS.
+Historical grace window start: `.moai/state/audit-gate-merge-at.txt` (ISO-8601 timestamp).
 
 Run to Sync:
 - Trigger (Route A): run-phase commits pushed to `main` AND tests passing (green CI on `main`).

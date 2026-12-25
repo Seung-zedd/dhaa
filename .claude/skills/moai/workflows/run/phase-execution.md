@@ -13,10 +13,10 @@ All phases execute sequentially. Each phase receives outputs from all previous p
 ## Phase 1: Plan Audit Gate
 
 **Purpose**: Mandatory independent audit of plan artifacts before any implementation begins.
-Prevents unreviewed, incomplete, or non-compliant SPEC documents from entering Phase 1.
+Prevents unreviewed, incomplete, or non-compliant SPEC documents from entering implementation.
 Source: the plan audit gate contract.
 
-**Scope**: Every `/moai run <SPEC-ID>` invocation. Never skipped — not even in `minimal` harness.
+**Scope**: Every `/moai run <SPEC-ID>` invocation. Check the gate even on `minimal`; only redundant execution may be omitted under Step 2.
 
 ### Step 1: Compute Plan Artifact Hash (Cache Key)
 
@@ -33,25 +33,22 @@ Store hash as `plan_artifact_hash` for Step 2 cache lookup.
 
 ### Step 2: Consult the Sticky (Hash-Keyed) Audit Cache
 
-The cache is **sticky (hash-keyed)**: a cached PASS verdict whose
-`plan_artifact_hash` matches the current hash is valid regardless of elapsed
-time. SPEC-AUDIT-SNAPSHOT-001 (A1) retired the prior 24h age condition; the
+The cache is **sticky (hash-keyed)**, without a TTL. A hash match alone does not establish evidence validity. SPEC-AUDIT-SNAPSHOT-001 (A1) retired the prior 24h age condition; the
 single authoritative skip contract (the three conditions: verdict PASS, score
 ≥ per-tier threshold, artifact-hash unchanged) lives in
 `.claude/rules/moai/workflow/spec-workflow.md` § Phase Transitions / Plan Audit
 Gate skip policy. This step CITES that contract — it MUST NOT restate a
 divergent condition set.
 
-Read `.moai/reports/plan-audit/<SPEC-ID>-<YYYY-MM-DD>.md` (today's date) and
-apply the canonical three-condition skip predicate. The Go helper
+Apply the canonical predicate to the final applicable plan-phase `review-{N}.md` verdict, never the daily record. Require attributable evidence, verified independence and valid premises for the current target and scope; otherwise revalidate rather than claim a hit. The Go helper
 `internal/runtime.SkipEligibleByScore(tier, score)` codifies condition 2
 (per-tier PASS threshold: S 0.75 / M 0.80 / L 0.85; the retired flat `≥ 0.90`
 predicate is NOT consulted).
 
-If cache HIT (all three canonical conditions hold):
+If cache HIT with valid evidence under the canonical contract:
 - Log: `[plan-audit] cache hit (verdict=PASS, sticky)`
 - Append to `.moai/specs/<SPEC-ID>/progress.md`: `- audit_cache_hit: true` and `- cached_audit_at: <T0>`
-- Skip Step 3 and proceed to Phase 1.
+- Record the review reference and reuse rationale per the canonical contract. Omit only redundant invocation; apply PASS routing and persistence. Check all current prerequisites and Human Gates.
 
 If cache MISS: proceed to Step 3.
 
@@ -59,53 +56,46 @@ If cache MISS: proceed to Step 3.
 
 Delegation pattern (single invocation, main session only):
 
-> "Use the plan-auditor subagent to audit the SPEC at `.moai/specs/<SPEC-ID>/` — plan artifacts:
-> spec.md, plan.md, acceptance.md, tasks.md (if present). Produce a verdict (PASS/FAIL) and
-> write the report to `.moai/reports/plan-audit/<SPEC-ID>-review-<iteration>.md`."
+Pass only the resolved absolute path of `.moai/specs/<SPEC-ID>/` and applicable iteration metadata. The auditor independently reads tier artifacts and authorized evidence under its Input Contract and produces the review per its Output Format.
 
-Do NOT pass the implementation context or any prior conversation to plan-auditor.
-plan-auditor enforces context isolation automatically.
+Exclude author reasoning, implementation context and prior conversation. Verify actual isolation and access restrictions before invocation and reliance; hold if unverified.
 
 Timeout: 60 seconds. On timeout, treat as INCONCLUSIVE (Step 4d).
 
 ### Step 4: Verdict Routing (4-Way Branch)
 
-Read the verdict from the report file produced by plan-auditor.
+Verify the review belongs to the applicable target and iteration. Persist actual outcomes under Step 5.
 
-**4a. PASS**
-- Log: `[plan-audit] verdict=PASS, persisted to progress.md, proceeding to Phase 5`
-- Proceed to Step 5 (persist), then continue to Phase 1.
+**4a. Valid PASS**
+- After successful persistence, advance only when remaining prerequisites and Human Gates are satisfied.
 
-**4b. FAIL (and grace window ACTIVE — today < merge_date + 7 days)**
-- Log: `[plan-audit] verdict=FAIL [grace-window], D-<N> until auto-block`
-- Grace window start: read from `.moai/state/audit-gate-merge-at.txt` (ISO-8601).
-- If `MOAI_AUDIT_GATE_T0` env var is set, use it as T0 override (test injection).
-- Emit warning to stdout: `[grace-window] D-<N> (auto-block activates at T0+7)`
-- Record `audit_verdict: FAIL_WARNED` in progress.md.
-- Proceed to Phase 5 (warn-only, not blocked).
+**4b. Historical FAIL_WARNED**
+- Preserve the underlying FAIL and apply 4c regardless of grace dates or overrides.
 
-**4c. FAIL (and grace window EXPIRED — today >= merge_date + 7 days)**
-- Log: `[plan-audit] verdict=FAIL, blocking Run phase, report=<path>`
-- Surface the audit report path and the list of must-pass failures to stdout.
-- Do NOT proceed to Phase 5 automatically.
+**4c. FAIL (blocking at all times)**
+- Log: `[plan-audit] verdict=FAIL, blocking Run phase`
+- Surface actual findings and only an existing report path to stdout; disclose missing evidence.
+- Do NOT proceed through the gate.
 - [HARD] Present options to user via AskUserQuestion (orchestrator responsibility):
-  - Option 1 (Recommended): Revise SPEC — fix the defects, then re-run `/moai run`
-  - Option 2: Override and proceed — skip the gate (sets `--skip-audit` implicitly, records BYPASSED)
+  - Option 1: Investigate, correct only within authority and independently revalidate within limits
+  - Option 2: Hold for Founder judgment
   - Option 3: Abort — exit without any implementation
 
-**4d. INCONCLUSIVE (timeout, malformed output, error, or filesystem failure)**
-- Log: `[plan-audit] verdict=INCONCLUSIVE, falling back to manual prompt`
-- Record `verdict: INCONCLUSIVE` in the daily report.
+**4d. INCONCLUSIVE (no reliable audit verdict established)**
+- Use INCONCLUSIVE for timeout, malformed output, execution error or filesystem failure only when the audit verdict cannot be established.
+- Log and record INCONCLUSIVE only for an undetermined outcome, where writable. Preserve any already observed verdict and disclose separate persistence errors under Step 5.
 - [HARD] Do NOT auto-PASS. Present options to user via AskUserQuestion:
-  - Option 1 (Recommended): Retry audit — re-invoke plan-auditor (max 3 retries total)
-  - Option 2: Proceed with acknowledgement — user accepts responsibility; records `inconclusive_acknowledged_by: <user.name>`
+  - Option 1: Retry within the total invocation limit below
+  - Option 2: Hold; acknowledgement cannot satisfy the gate
   - Option 3: Abort — exit without any implementation
 
 ### Step 5: Persist Verdict and Daily Report
 
+Record target version, scope, evidence and limitations in existing records. Include report paths only for actual reviews. Distinguish checks not run, unknown or unsupported capability, execution errors and confirmed defects. If required persistence fails, preserve any observed audit verdict, disclose the write failure and evidence limitations, and hold the gate. A known FAIL remains blocking; an observed PASS does not authorize progression without required persistence. Use Step 4d only when the audit verdict itself cannot be established. A persistence failure alone does not authorize another auditor invocation.
+
 **progress.md** (append to `.moai/specs/<SPEC-ID>/progress.md`):
 ```yaml
-- audit_verdict: PASS          # or FAIL_WARNED, BYPASSED, INCONCLUSIVE
+- audit_verdict: PASS          # or FAIL, BYPASSED, INCONCLUSIVE; historical FAIL_WARNED retains FAIL
 - audit_report: .moai/reports/plan-audit/<SPEC-ID>-review-<N>.md
 - audit_at: <ISO-8601 UTC>
 - auditor_version: plan-auditor v<version>
@@ -133,7 +123,7 @@ When the same SPEC is audited multiple times in the same day, each run appends a
 
 When the user passes `--skip-audit` flag OR sets `MOAI_SKIP_PLAN_AUDIT=1` env var:
 
-1. Skip Steps 1–4 entirely.
+1. Treat this as a bypass request, not authorization to omit the gate. If no audit was performed, record the bypass as follows; never overwrite an actual result.
 2. Read user identity from `.moai/config/sections/user.yaml` → `user.name`.
 3. Collect bypass rationale:
    - **Interactive** (stdin is a TTY): Collect via AskUserQuestion: "Provide bypass rationale:"
@@ -146,31 +136,31 @@ When the user passes `--skip-audit` flag OR sets `MOAI_SKIP_PLAN_AUDIT=1` env va
    bypass_user: <user.name>
    bypass_reason: "<sanitized rationale>"
    ```
-6. Proceed to Phase 5 under the user's explicit responsibility.
+6. BYPASSED leaves the gate unmet in both modes. Hold or abort; responsibility acceptance grants no implementation authority.
 
 ### When Plan-Auditor Fails or Times Out
 
-Plan-auditor failure cases classified as INCONCLUSIVE:
+Plan-auditor failure handling: classify the audit as INCONCLUSIVE only when no reliable verdict can be established. Preserve any known verdict separately from subsequent recording errors.
 
 | Failure Case | Classification | Notes |
 |-------------|----------------|-------|
-| Timeout (> 60s) | INCONCLUSIVE | Retry up to 3 times total |
+| Timeout (> 60s) | INCONCLUSIVE | Count every invocation toward the limit below |
 | Malformed output / missing verdict field | INCONCLUSIVE | Log raw output for debugging |
 | panic / unhandled exception | INCONCLUSIVE | Capture stack trace if available |
-| Filesystem write failure (report directory) | INCONCLUSIVE | Falls back to the inconclusive-verdict handling |
+| Filesystem write failure (report directory) | Preserve observed verdict; INCONCLUSIVE only if verdict undetermined | Disclose persistence failure and hold under Step 5; never replace a known verdict or claim successful persistence |
 
 [HARD] INCONCLUSIVE is never equivalent to PASS. Automatic pass-through on failure is prohibited.
 
 Retry limit (OPEN QUESTION Q3 resolution): Maximum 3 total plan-auditor invocations per `/moai run`
-call (including retries). After 3 INCONCLUSIVE results, force AskUserQuestion with proceed/abort only.
+call (including retries), subject to stricter limits, time, budget and stall stops. On exhaustion without valid PASS, AskUserQuestion: hold or abort only.
 
 ### Tier S Single-Audit-Pass Default
 
-Where the SPEC frontmatter `tier:` is `S`, the Plan Audit Gate runs exactly ONE audit pass by default — the iterative verdict re-execution loop defaults OFF for Tier S: a PASS verdict is final without a score-threshold re-run. The audit always runs (once) for every tier — Tier S changes only the re-run loop, never whether the audit runs; this section introduces no skip of the audit itself. FAIL and INCONCLUSIVE verdicts still halt and escalate exactly per Steps 4b-4d above. Tier M/L iterative audit behavior (the retry ceilings and re-audit loop above) is unchanged.
+Where the SPEC frontmatter `tier:` is `S`, the Plan Audit Gate runs exactly ONE audit pass by default — the iterative verdict re-execution loop defaults OFF for Tier S: a PASS verdict is final without a score-threshold re-run. This default applies absent valid Step 2 reuse; it never waives mandatory criteria or the tier score. FAIL and INCONCLUSIVE verdicts still halt and escalate exactly per Steps 4b-4d above. Tier M/L iterative audit behavior (the retry ceilings and re-audit loop above) is unchanged.
 
 ### FAIL Defect-List Delta Re-Check (plan-audit)
 
-When plan-auditor returns FAIL, the verdict carries a structured defect-list — finding id, artifact/file + location, severity, and required fix per entry (see the plan-auditor Output Format defect-list contract). The orchestrator routes fixes directly — an orchestrator-direct edit or a single re-delegation to manager-spec — and the confirming re-audit is scoped to the enumerated defect delta rather than a from-scratch full re-audit, within the existing iteration ceilings above. Verdict authority is NOT transferred: binding PASS/FAIL judgment stays with the plan-auditor — the delta scope reduces re-audit cost, and it never substitutes an orchestrator self-assessment for an auditor verdict.
+When plan-auditor returns FAIL, the verdict carries a structured defect-list — finding id, artifact/file + location, severity, and required fix per entry (see the plan-auditor Output Format defect-list contract). The orchestrator routes fixes directly — an orchestrator-direct edit or a single re-delegation to manager-spec — only where separately authorized. Within existing ceilings, independently recheck listed defects, changed inputs, affected requirements, assumptions and regression exposure against the prior version. Reuse only demonstrably unaffected evidence. If impact is unclear, expand review within authority or hold. Verdict authority is NOT transferred: binding PASS/FAIL judgment stays with the plan-auditor — the delta scope reduces re-audit cost, and it never substitutes an orchestrator self-assessment for an auditor verdict.
 
 ## Phase 2: Environment Assessment (Conditional)
 

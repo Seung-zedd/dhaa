@@ -155,18 +155,16 @@ Quality constraints:
 
 ### Phase 11: Independent SPEC Review (Conditional)
 
-Purpose: Prevent confirmation bias by running an adversarial audit of the just-created SPEC before user approval and GitHub Issue creation. The reviewer sees only the final spec.md — not the author's reasoning — and is prompted to find defects, not rationalize acceptance.
+Purpose: Prevent confirmation bias by running an adversarial audit of the just-created SPEC before user approval and GitHub Issue creation. The independent plan-auditor reviews applicable artifacts under its Input Contract — not the author's reasoning — and is prompted to find defects, not rationalize acceptance.
 
 Execution conditions:
-- `harness.yaml` `levels.{current_level}.plan_audit.enabled` is `true` — this holds at ALL three harness levels (`minimal`, `standard`, `thorough`); `plan_audit_global.always_enabled: true` additionally forces this phase on regardless of level
+- Global policy requires Plan Audit at every level. Configuration alone does not demonstrate enforcement.
 - SPEC files were successfully created in Phase 10
 
-Skip conditions:
-- `--no-review` flag is present in $ARGUMENTS
-- spec.md was not created (Phase 10 failed)
+Neither `--no-review` nor missing required artifacts (including failed Phase 10 creation) satisfies the gate. Hold until prerequisites and mandatory audit are satisfied.
 
 Harness-level intensity (plan-audit ALWAYS runs — the level changes rigor, not whether it runs):
-- `minimal`: lightweight, non-blocking 1-iteration audit (`max_iterations: 1`, `require_must_pass: false`) — a FAIL verdict is logged but does not block Phase 12
+- `minimal`: one lightweight iteration by default. Mandatory criteria, severity and blocking FAIL remain unchanged.
 - `standard`/`thorough`: full retry loop up to 3 iterations, blocking (`max_iterations: 3`, `require_must_pass: true`)
 
 #### Parallel Review Lenses (read-only, conditional)
@@ -181,19 +179,19 @@ Agent: plan-auditor subagent
 
 Delegation pattern: "Use the plan-auditor subagent to audit the SPEC at .moai/specs/{SPEC-ID}/ — this is iteration 1."
 
-Do NOT pass the author's reasoning or conversation history to plan-auditor. The agent enforces context isolation (M1) and will ignore injected reasoning. Pass only the SPEC directory path.
+Do NOT pass the author's reasoning or conversation history to plan-auditor. Pass only the resolved absolute SPEC directory path and applicable iteration metadata. Verify M1 isolation and access restrictions before invocation and reliance; hold if uncertain. Ignoring injected reasoning cannot prove isolation.
 
 #### Step 2.3.2: Read Verdict
 
-After plan-auditor completes, read the report at `.moai/reports/plan-audit/{SPEC-ID}-review-1.md`.
+After each invocation, read `.moai/reports/plan-audit/{SPEC-ID}-review-{N}.md` for the actual iteration and target revision. Missing, malformed or unverifiable evidence leaves the gate unmet.
 
 Extract the verdict line: `Verdict: PASS | FAIL`
 
 #### Step 2.3.3: PASS Path
 
-If verdict is PASS: proceed directly to Phase 12 (GitHub Issue Creation).
+Only a valid PASS with all required plan checks (including applicable cross-validation below) satisfied permits consideration of Phase 12 (GitHub Issue Creation). Require separate authorization before that action.
 
-Log: "SPEC review passed (iteration 1). Proceeding to Phase 12."
+Log the actual iteration and outcome; do not announce progression prematurely.
 
 #### Step 2.3.3a: Plan HTML Report Emission
 
@@ -213,43 +211,43 @@ gate, does NOT auto-bypass it, and does NOT relax its three canonical options
 plan-auditor PASS or a high skip-eligible score does NOT substitute for the gate.
 This emission step is additive only (AP-4).
 
-Fail-open: if the renderer is unavailable or the review file is absent, the
-emission step is skipped silently — the plan-phase pipeline is NOT blocked. The
-plan HTML report is enrichment, not a gate.
+Fail-open covers only optional HTML enrichment. Renderer success, failure or an
+"audit verdict unavailable" placeholder cannot replace the mandatory independent
+review. Missing or unverifiable review evidence still blocks progression.
 
-#### Step 2.3.4: FAIL Path — Retry Loop (max 3 iterations)
+#### Step 2.3.4: FAIL Path — Bounded Retry Loop
 
-If verdict is FAIL:
+On FAIL, block Phase 12. Before any further revision or audit, check authority and remaining limits; on regression, stagnation or exhaustion go to Step 2.3.5.
 
 1. Delegate back to manager-spec: "Use the manager-spec subagent to revise .moai/specs/{SPEC-ID}/spec.md based on the review report at .moai/reports/plan-audit/{SPEC-ID}-review-{N}.md. Review every defect. Within approved scope, correct uniquely determined mechanical errors against cited authoritative text and reverify. Apply product changes only to the extent explicitly confirmed by the Founder. If repairs differ in scope or product effect, retain the finding and return a Blocker Report for Founder decision; never choose silently. DO NOT implement any code."
 
-2. After manager-spec revision, re-invoke plan-auditor: "Use the plan-auditor subagent to audit .moai/specs/{SPEC-ID}/ — this is iteration {N+1}. Previous review report: .moai/reports/plan-audit/{SPEC-ID}-review-{N}.md"
+2. After manager-spec revision, require independent re-audit of the revised target and affected premises under the Retry Loop Contract. Repeat Step 2.3.1 with iteration {N+1}; the auditor reads the authorized prior review independently.
 
 3. Read new verdict from `.moai/reports/plan-audit/{SPEC-ID}-review-{N+1}.md`.
 
-4. Repeat until PASS or 3 iterations exhausted.
+4. Apply Steps 2.3.2–2.3.3 again. Stop automatic repetition at the applicable iteration, time or budget limit, on score regression or stalled progress.
 
-Iteration tracking: Display "SPEC review iteration {N}/3" after each verdict.
+Iteration tracking: Display the actual iteration and applicable cap after each verdict.
 
-#### Step 2.3.5: Escalation after 3 FAIL Iterations
+#### Step 2.3.5: Escalation at a stop condition
 
-If all three iterations result in FAIL, do NOT proceed to Phase 12 automatically.
+Preserve the actual verdict. Do NOT proceed to Phase 12 with an unmet gate.
 
 Present the full defect history to the user:
-- Show `.moai/reports/plan-audit/{SPEC-ID}-review-1.md` through `-review-3.md`
+- Show only actual `.moai/reports/plan-audit/{SPEC-ID}-review-{N}.md` reports and identify gaps
 - Summarize blocking defects that persisted across all iterations
 - Preload: `ToolSearch(query: "select:AskUserQuestion")`
 - Use AskUserQuestion with options:
-  - Force-accept SPEC with known defects (proceed to Phase 12): "Accept SPEC with known defects — I will fix them manually before /moai run"
-  - Request manual SPEC revision: "I will manually edit the SPEC — re-run review after my edits"
+  - Hold for Founder judgment or separately authorized scope reduction
+  - Request authorized revision and independent revalidation within existing limits; escalation never resets the cap
   - Abort plan workflow: "Abort — start over with a clearer feature description"
 
-Harness configuration reference (harness.yaml):
-- `minimal`: plan_audit.enabled: true, max_iterations: 1, require_must_pass: false (lightweight, non-blocking 1-iteration audit — NOT skipped; `plan_audit_global.always_enabled: true` guarantees this phase always runs)
+Harness configuration reference (harness.yaml; not proof of runtime precedence):
+- `minimal`: max_iterations: 1; `require_must_pass: false` does not waive mandatory checks or authorize progression on FAIL
 - `standard`: plan_audit.enabled: true, max_iterations: 3, require_must_pass: true
 - `thorough`: plan_audit.enabled: true, max_iterations: 3, require_must_pass: true, cross_validate_with_evaluator_active: true
 
-For `thorough` harness with `cross_validate_with_evaluator_active: true`: after plan-auditor PASS, additionally invoke sync-auditor in SPEC-review mode to cross-validate must-pass criteria. If sync-auditor disagrees with plan-auditor's PASS, treat as FAIL and trigger one additional iteration.
+For `thorough` harness with `cross_validate_with_evaluator_active: true`: after plan-auditor PASS, additionally invoke sync-auditor in SPEC-review mode to cross-validate must-pass criteria. Disagreement fails cross-validation; preserve both results. Missing or unverifiable required cross-validation leaves the gate unmet. Re-audit only within the remaining plan limit; otherwise hold and escalate under Step 2.3.5, never add an iteration.
 
 ### Phase 12: GitHub Issue Creation (Conditional, opt-in)
 
