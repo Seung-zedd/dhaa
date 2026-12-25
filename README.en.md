@@ -228,7 +228,7 @@ moai cc
 ```
 
 - Do not run `moai init`; the snapshot already includes `.moai/config` and `.claude/settings.json`.
-- Keep `LICENSE` and `THIRD_PARTY_NOTICES.md` (MoAI-ADK Apache License 2.0 notice).
+- Keep `LICENSE`, `LICENSING.md`, `THIRD_PARTY_NOTICES.md`, `licenses/`, and applicable upstream NOTICE and copyright notices.
 - Place `PRD.md` at the application root before opening the session. See stage 1 of `development_pipeline_guideline.md` for the full procedure and troubleshooting.
 
 Current MoAI workflow example:
