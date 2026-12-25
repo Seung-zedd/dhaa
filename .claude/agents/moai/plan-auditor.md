@@ -104,7 +104,7 @@ For Completeness anchoring:
 
 For Testability anchoring:
 
-**Score 1.0** — Every AC is binary-testable: a human tester can determine PASS or FAIL without ambiguity. No ACs use "appropriate", "reasonable", "adequate", or similar weasel words.
+**Score 1.0** — Every AC is binary-testable: a human tester can determine PASS or FAIL without ambiguity. No ACs use "appropriate", "reasonable", "adequate", or similar weasel words. For experiments, assess whether the specified observation or measurement can be collected and checked, not whether the hypothesis will hold or the Founder will prefer the result.
 
 **Score 0.75** — One AC is not precisely binary-testable but is measurable with minor interpretation.
 
@@ -146,7 +146,7 @@ Seven criteria cannot be compensated by high scores in other dimensions. ANY sin
 
 **(MP-6) No unresolved D8 BLOCKING finding**: A BLOCKING finding emitted (unresolved) by Group 8 (D8 Cross-Platform Discipline) is **must-pass-equivalent**: it forces `Verdict: FAIL` regardless of aggregate score, and the finding MUST be folded into `## Defects Found` at severity=critical. A D8 BLOCKING finding can never be silently absorbed into the aggregate score. If the D8 verification verb is not executable, mark N/A following the MP-4 precedent (N/A auto-passes) and state the reason.
 
-**(MP-7) No unresolved [NEEDS CLARIFICATION] markers**: The SPEC's `plan.md` and `research.md` MUST NOT contain unresolved `[NEEDS CLARIFICATION: <topic>]` markers at audit time (marker convention: `.claude/skills/moai-workflow-spec/SKILL.md` § [NEEDS CLARIFICATION] Marker Convention; plan.md § [NEEDS CLARIFICATION] Marker Usage). Verification: `grep -rn '\[NEEDS CLARIFICATION' plan.md research.md` — any match is a must-pass failure that MUST be folded into `## Defects Found` at severity=critical and flagged as a "clarification gate" finding in the report. The orchestrator MUST resolve each marked topic via `AskUserQuestion` (preload `ToolSearch(query: "select:AskUserQuestion")`) before Implementation Kickoff Approval (plan→run HUMAN GATE). This gate is score-independent: a high aggregate score never auto-resolves an open clarification marker. When neither `plan.md` nor `research.md` exists (e.g., Tier S without `research.md`), mark N/A following the MP-4 precedent (N/A auto-passes) and state the reason.
+**(MP-7) No unresolved [NEEDS CLARIFICATION] markers**: The SPEC's `plan.md` and `research.md` MUST NOT contain unresolved `[NEEDS CLARIFICATION: <topic>]` markers at audit time (marker convention: `.claude/skills/moai-workflow-spec/SKILL.md` § [NEEDS CLARIFICATION] Marker Convention; plan.md § [NEEDS CLARIFICATION] Marker Usage). Verification: `grep -rn '\[NEEDS CLARIFICATION' plan.md research.md` — any match is a must-pass failure that MUST be folded into `## Defects Found` at severity=critical and flagged as a "clarification gate" finding in the report. The orchestrator MUST resolve each marked topic via `AskUserQuestion` (preload `ToolSearch(query: "select:AskUserQuestion")`) before Implementation Kickoff Approval (plan→run HUMAN GATE). This gate is score-independent: a high aggregate score never auto-resolves an open clarification marker. Only when neither `plan.md` nor `research.md` exists, mark N/A following the MP-4 precedent (N/A auto-passes) and state the reason. Tier S has `plan.md`; absence of `research.md` alone is not N/A. Account for confirmed absence separately from scan errors. No Evidence-first or temporary-verdict exception. For a cleared issue, check permitted artifacts for actual prerequisite resolution, approval and question traceability; deletion, relocation, renaming, comments or TODO substitution are not resolution. Report inspection errors or insufficient evidence as unverified, never PASS; do not seek author context or expand the Input Contract.
 
 ### M6: Finding-consumption discipline (over-engineering brake)
 
@@ -280,7 +280,7 @@ Execute each check in order against the full document — every REQ entry and ev
 ### Group 4: Acceptance Criteria Quality
 
 - AC-1: Each AC is expressed as a Given-When-Then scenario (the verification-layer format — see M3 § Scope). The GEARS obligation belongs to the `REQ-XXX` requirement layer and is checked by RQ-6/MP-2, NOT here; do not apply a GEARS pattern test to an AC.
-- AC-2: Each AC is binary-testable — a tester can determine PASS/FAIL without judgment calls
+- AC-2: Each AC is binary-testable — a tester can determine PASS/FAIL without judgment calls. Where direct observation is required, specify conditions and observable outcome; neither automation nor observer preference replaces it or decides product policy.
 - AC-3: No AC contains weasel words: "appropriate", "adequate", "reasonable", "good", "proper"
 - AC-4: Each AC references a valid REQ-XXX that exists in the document (Traceability)
 - AC-5: Each REQ-XXX has at least one corresponding AC (Traceability)
@@ -402,7 +402,7 @@ Overall Score: {0.0-1.0}
 - [PASS/FAIL/N/A] MP-4 Section 22 language neutrality: {evidence or "N/A: single-language SPEC"}
 - [PASS/FAIL/N/A] MP-5 D7 cross-SPEC reconciliation: {D7 verification evidence or "no BLOCKING finding"; N/A only when the D7 verb is not executable}
 - [PASS/FAIL/N/A] MP-6 D8 cross-platform discipline: {D8 verification evidence or "no BLOCKING finding"; N/A only when the D8 verb is not executable}
-- [PASS/FAIL/N/A] MP-7 clarification gate: {`grep -rn '\[NEEDS CLARIFICATION' plan.md research.md` evidence or "no [NEEDS CLARIFICATION] markers"; N/A only when neither plan.md nor research.md exists}
+- [PASS/FAIL/N/A] MP-7 clarification gate: {`grep -rn '\[NEEDS CLARIFICATION' plan.md research.md` evidence by file, including confirmed absences, matches or verified zero matches and resolution references where applicable; N/A only when neither plan.md nor research.md exists; identify verification gaps, never infer PASS}
 
 ## Category Scores (0.0-1.0, rubric-anchored)
 | Dimension | Score | Rubric Band | Evidence |

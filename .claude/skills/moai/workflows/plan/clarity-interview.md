@@ -165,7 +165,7 @@ Tasks for manager-spec:
 - Propose 1-3 SPEC candidates with proper naming
 - Check for duplicate SPECs in .moai/specs/
 - Design GEARS structure for each candidate using the 5 GEARS patterns (Ubiquitous, Event-driven `When`, State-driven `While`, Capability-gate `Where`, Event-detected unwanted). EARS legacy form is accepted for pre-v3 SPECs until 2026-11-22; new SPECs MUST use GEARS. Canonical authoring reference: `.claude/skills/moai-workflow-spec/SKILL.md` § GEARS Format.
-- Create implementation plan with technical constraints
+- Create implementation plan with technical constraints. Separate confirmed product goals and AC from evidence collection: specify its purpose, scope, temporary conditions, exclusions, stopping rules and verifiable collection criteria.
 - Identify library versions (production stable only, no beta/alpha)
 - Search for reference implementations: Identify similar patterns in the existing codebase or well-documented approaches that can guide implementation
 - When reference implementations are found, include them in the plan as "Reference: {file_path}:{line_range}" to improve implementation quality
@@ -185,7 +185,7 @@ Implementation guard: [HARD] During Phases 6, 2, and 8, all agent prompts MUST i
 - [ ] User has reviewed the SPEC document
 - [ ] User has confirmed acceptance criteria are testable
 - [ ] User has approved the proposed file changes
-- [ ] No open questions remain in the SPEC
+- [ ] All prerequisites for this plan are resolved with evidence; no unresolved clarification markers remain. Keep later product questions open under their original IDs only where this work neither depends on their answers nor preempts them. Plan approval does not authorize Run.
 <!-- moai:evolvable-end -->
 
 Preload: `ToolSearch(query: "select:AskUserQuestion")`.
@@ -211,8 +211,8 @@ Process:
 1. User reviews plan.md (and research.md if available) in their editor
 2. User adds inline notes directly into the document (e.g., "NOTE: use drizzle:generate for migrations, not raw SQL")
 3. User signals completion via AskUserQuestion (preload `ToolSearch(query: "select:AskUserQuestion")` first)
-4. MoAI delegates to manager-spec subagent: "Address all inline notes in the plan document and update it accordingly. DO NOT implement any code."
-5. manager-spec updates plan.md, removing addressed notes and incorporating feedback
+4. MoAI delegates to manager-spec subagent: "Review every note under Confirmed-only. Distinguish questions, explanations and hypotheses from explicit Founder decisions; return ambiguous intent to the orchestrator for clarification. DO NOT implement any code."
+5. manager-spec applies only confirmed product changes and authorized mechanical corrections to plan.md, rechecks edits and retains unresolved notes, IDs and decision history
 6. MoAI presents updated plan to user for another review cycle
 
 Iteration limits:

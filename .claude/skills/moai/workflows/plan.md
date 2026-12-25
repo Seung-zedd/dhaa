@@ -50,7 +50,7 @@ For phase overview and token budgets, see: `.claude/rules/moai/workflow/spec-wor
 
 ## [NEEDS CLARIFICATION] Marker Usage
 
-**[NEEDS CLARIFICATION: <topic>]** markers identify unresolved questions that MUST be settled before Implementation Kickoff Approval (plan→run HUMAN GATE).
+**[NEEDS CLARIFICATION: <topic>]** markers identify unresolved prerequisites of the current execution contract that MUST be settled before Implementation Kickoff Approval (plan→run HUMAN GATE). A later product decision needing observations stays open as `EVIDENCE-NEEDED` in the existing Decision Index, with its original ID and history. It need not block independent evidence collection; uncertainty about the collection contract itself still blocks.
 
 **Where to use**: 
 - **plan.md** — for SPEC planning open questions (missing technical decisions, unclear scope)
@@ -66,11 +66,11 @@ Constraints: 10k concurrent users, 100ms read latency target
 ```
 
 **Processing workflow**:
-1. manager-spec adds markers when unclear requirements emerge
-2. plan-auditor detects unclarified markers during audit
-3. If markers remain, plan-auditer flags "clarification gate" finding
+1. manager-spec marks every unresolved execution prerequisite, including uncertain scope or dependencies
+2. plan-auditor checks both files per MP-7 during audit
+3. Any marker match is a critical, score-independent MP-7 FAIL, including for experiments
 4. Orchestrator runs AskUserQuestion rounds to resolve each marked topic
-5. Implementation Kickoff Approval proceeds only after all clarifications are resolved
+5. Before clearing a marker, document the actual prerequisite resolution, user approval and linked question ID in the plan. Neither a temporary verdict nor deletion, relocation to the Decision Index, renaming, commenting out or conversion to TODO resolves it. Preserve pending product decisions and history; recheck MP-7 and all prerequisites before Kickoff.
 
 **3-layer distinction**:
 - `[NEEDS CLARIFICATION: <topic>]` — SPEC artifact blocker (user Q required before run)
@@ -165,7 +165,7 @@ On successful plan completion (all SPEC files created, user approved), append to
 - plan_status: audit-ready
 ```
 
-This signal marks the plan artifacts as finalized and enables the Plan Audit Gate at `/moai run` Phase 1.
+This signal marks the current plan artifacts ready for the Plan Audit Gate at `/moai run` Phase 1. It neither finalizes pending product decisions nor authorizes execution.
 
 
 ---

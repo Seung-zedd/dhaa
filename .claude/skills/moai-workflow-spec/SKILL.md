@@ -163,14 +163,14 @@ See [EARS deep dive with examples per pattern](references/ears-deep-dive.md) for
 - Step 0.5: Root Cause Analysis (Five Whys) — surface problem to root cause for problem-driven SPECs
 - Step 1: Scope Definition — supported methods, validation rules, failure handling, session management
 - Step 2: Constraint Extraction — performance, security, compatibility, scalability
-- Step 3: Success Criteria — coverage targets, response time percentiles, functional completion, quality gates
+- Step 3: Success Criteria — coverage targets, response time percentiles, functional completion, quality gates. For evidence work, define authorized scope, constraints, temporary assumptions, exclusions, collection checks and stop conditions separately from final product AC.
 - Step 4: Test Scenario Creation — normal, error, edge, security cases
 
 See [requirement clarification detailed workflow](references/requirement-clarification.md) for assumption documentation templates and Five Whys application.
 
 ### [NEEDS CLARIFICATION] Marker Convention
 
-**[NEEDS CLARIFICATION: <topic>]** markers identify unresolved questions in plan.md and research.md that MUST be settled before Implementation Kickoff Approval (plan→run HUMAN GATE).
+**[NEEDS CLARIFICATION: <topic>]** markers identify unresolved execution prerequisites in plan.md and research.md that MUST be settled before Implementation Kickoff Approval (plan→run HUMAN GATE). Track later product judgments separately in the existing Decision Index, retaining original IDs, history and pending status. An index entry cannot discharge a prerequisite.
 
 **Placement**: ONLY in plan.md and research.md (NEVER in spec.md or acceptance.md).
 
@@ -185,10 +185,9 @@ See [requirement clarification detailed workflow](references/requirement-clarifi
 - `@MX:TODO` — code-level annotation for untested/incomplete code
 
 **Processing**:
-- plan-auditor scans for `[NEEDS CLARIFICATION]` markers during audit
-- If any remain, plan-auditor recommends resolution before Implementation Kickoff Approval
+- plan-auditor applies MP-7: any `[NEEDS CLARIFICATION` match in either file is a critical, score-independent FAIL, without experiment or temporary-verdict exceptions
 - Orchestrator runs AskUserQuestion rounds to resolve each marked topic
-- Implementation Kickoff Approval (mandatory human gate) proceeds only after all clarifications are resolved
+- Document the actual resolution and user approval against the question ID before clearing a marker. Never hide it by deletion, movement, renaming, comments or TODO conversion. Recheck MP-7; Implementation Kickoff Approval (mandatory human gate) requires all execution prerequisites resolved.
 
 ### Plan-Run-Sync Workflow Integration
 
@@ -340,7 +339,7 @@ Integration Status: Complete - Plan-Run-Sync workflow with SDD 2025 features
 
 - [ ] SPEC file exists at `.moai/specs/SPEC-XXX/spec.md` with unique ID
 - [ ] Every requirement uses EARS keywords (WHEN, WHILE, WHERE, IF, SHALL)
-- [ ] Every acceptance criterion is observable (test output, file existence, metric threshold)
+- [ ] Every AC has a binary observable check (automated output, measured threshold or specified direct observation). E2E PASS cannot stand in for required device observation; starting a dev server does not verify UX. Observation does not settle aesthetic preference or other Founder judgments.
 - [ ] research.md exists when the SPEC touches existing code
 - [ ] Annotation cycle completed with explicit user approval marker
 - [ ] SPEC references existing SPEC-IDs it depends on or supersedes

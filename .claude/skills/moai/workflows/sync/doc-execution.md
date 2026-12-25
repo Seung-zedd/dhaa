@@ -78,9 +78,9 @@ For each SPEC associated with the current sync:
 
 - Step 1.5.5: Check SPEC Lifecycle
   - Read `lifecycle` from SPEC frontmatter (enum: `spec-anchored`|`spec-lite`|`exploratory`; default `spec-anchored` per `.claude/rules/moai/development/spec-frontmatter-schema.md`)
-  - `spec-anchored` (default): SPEC content will be updated to reflect actual implementation
-  - `spec-lite`: SPEC will be marked completed with an implementation summary appended (no full requirements rewrite)
-  - `exploratory`: Flag discrepancies as warnings only (SPEC content is not modified; implementation is not expected to match exactly)
+  - `spec-anchored` (default): Report differences against confirmed requirements; implementation is evidence, not authority
+  - `spec-lite`: Prepare an implementation summary for the sync report, not automatic completion
+  - `exploratory`: Report deviations without editing SPEC content; distinguish permitted variation from mandatory violations
 
 #### Step 1.6: User Approval
 
@@ -91,7 +91,7 @@ For each SPEC associated with the current sync:
 **Approval question:** Which documents should be regenerated?
 **Cannot proceed until:**
 - [ ] User has reviewed divergence report
-- [ ] User has approved document regeneration scope
+- [ ] User has approved document regeneration scope (not approval to change product policy, requirements or AC)
 - [ ] User has confirmed PR description draft
 <!-- moai:evolvable-end -->
 
@@ -130,10 +130,10 @@ Input: Approved sync plan, project verification results, changed files list, div
 | D1 | CHANGELOG entry |
 | D2 | README + docs-site |
 | D3 | project docs (product.md / structure.md / tech.md) |
-| D4 | SPEC artifacts (divergence-driven updates per Step 2.2.1) |
+| D4 | SPEC divergence summary and permitted status/date proposals only (Step 2.2.1) |
 | D5 | codemaps |
 
-Each drafter reads the changeset and **returns draft text; it writes no final artifact**. A large draft (4-locale docs-site content, for example) MAY instead be staged under `.moai/state/` with only the path returned — that staging path is runtime state, not a sync deliverable, so it does not make the drafter a writer of the output set. `manager-docs` then applies the five drafts **sequentially** and is the single writer of every final artifact (CHANGELOG, README, docs-site, project docs, SPEC frontmatter, codemaps).
+Each drafter reads the changeset and **returns draft text; it writes no final artifact**. A large draft (4-locale docs-site content, for example) MAY instead be staged under `.moai/state/` with only the path returned — that staging path is runtime state, not a sync deliverable, so it does not make the drafter a writer of the output set. `manager-docs` then applies the five drafts **sequentially** and is the single writer of authorized sync outputs (CHANGELOG, README, docs-site, project docs, permitted SPEC `status`/`updated` fields, codemaps). Drafts confer no write or policy authority.
 
 **Independent of the write-concurrency rule.** This structure holds under the current `[HARD]` prohibition on running two write-capable agents concurrently, exactly as that rule stands today: the drafters are read-only, so at no point does more than one write-capable agent run. Nothing here waits on, presumes, or requires any change to that rule — the parallelism is bought entirely by making the drafters read-only, not by loosening the writer constraint.
 
@@ -146,7 +146,7 @@ Tasks for manager-docs:
 - Update README if needed
 - Synchronize architecture documents
 - Fix project issues and restore broken references
-- Update SPEC documents based on divergence analysis and lifecycle level (see Step 2.2.1)
+- Report SPEC divergence (Step 2.2.1). For any needed SPEC, plan or AC body edit, return a structured Blocker Report; the orchestrator must obtain applicable authority and re-delegate to manager-spec before resuming affected sync. Leave `progress.md` §E.2/§E.3 to manager-develop.
 - Detect changed domains and generate domain-specific updates
 - Generate sync report: .moai/reports/sync-report-{timestamp}.md
 
@@ -157,22 +157,16 @@ All document updates use conversation_language setting.
 Apply updates based on the SPEC `lifecycle` value detected in Phase 11:
 
 spec-anchored (default):
-- Update spec.md requirements to reflect actual implementation
-- Add new GEARS/EARS-format requirements for features implemented beyond original scope
-- Update plan.md with actual implementation steps taken
-- Update acceptance.md with new acceptance criteria for added features
-- Preserve original requirements with "as-implemented" annotations where changed
+- Report additions, omissions and actual steps against existing REQ and AC. Never adopt extra behavior as a requirement or add AC automatically. Never weaken, delete or replace failed AC to conceal failure.
+- For any lifecycle, only explicitly confirmed Founder policy changes may alter product meaning. Trace the SPEC Review decision in `answer.md` by question ID to REQ, AC and HISTORY. Route affected PRD, SPEC, acceptance, plan and derived updates to their authorized owners; reverify changed artifacts, assumptions and dependent checks before relying on prior results.
 
 spec-lite:
-- Append "Implementation Notes" section to spec.md summarizing actual implementation
-- Record scope changes: features added beyond plan, items deferred
-- Mark SPEC as completed (no ongoing maintenance expected)
+- Summarize implementation, additions and deferrals in the sync report only. Apply Step 2.4 before any status change.
 
 exploratory:
 - Do NOT modify SPEC content
 - Generate discrepancy report listing implementation deviations from SPEC
-- Flag as warnings in sync report for manual review
-- Recommend either updating SPEC or adjusting implementation
+- Flag only permitted deviations as warnings. Mandatory violations block affected work and dependents; preserve failures and report unresolved judgments without choosing a remedy.
 
 #### Step 2.2.5: Project Document Update (Conditional)
 
@@ -192,7 +186,7 @@ Tasks for manager-docs:
 
 - If new directories created: Update structure.md with new directory descriptions and purposes
 - If new dependencies added: Update tech.md with new technology stack entries and rationale
-- If new features implemented: Update product.md with new feature descriptions and use cases
+- If new features implemented: report observed behavior separately. Update product.md policy and use cases only within approved scope against explicitly confirmed Founder decisions, never from implementation alone.
 - If architectural changes: Update structure.md with revised architecture patterns
 - If architectural changes: Regenerate .moai/project/codemaps/ via codemaps workflow (workflows/codemaps.md) when significant structural changes (new directories, dependency graph changes, or module reorganization) are detected
 
@@ -215,11 +209,13 @@ Verify synchronization quality against TRUST 5:
 
 #### Step 2.4: Update SPEC Status
 
-Update SPEC status based on the `lifecycle` value and implementation completeness:
+For every lifecycle, manager-docs may update only permitted `status` and `updated` fields. Verify the specific transition's prerequisites; never perform `draft → in-progress`. Hold unsupported transitions and report missing decisions, unmet AC, failures and verification gaps. Evidence collection alone is not product acceptance.
 
-- spec-anchored (default): Set status to "completed" if all requirements met, or "in-progress" if partial. Schedule next review based on quarterly maintenance policy.
-- spec-lite: Set status to "completed". No further maintenance required.
-- exploratory: Set status based on implementation-SPEC alignment. Flag discrepancies for resolution.
+- spec-anchored (default): Follow `in-progress → implemented → completed`; retain quarterly review scheduling.
+- spec-lite: Use the same transition checks; no automatic completion.
+- exploratory: Report alignment and discrepancies; never infer completion from lifecycle or experimental success.
+
+Reserve `completed` for authorized merged close after applicable product decisions are confirmed, requirements and AC met, and mandatory verification and gates passed for the target version.
 
 Record version changes, status transitions, and divergence summary. Include in sync report.
 

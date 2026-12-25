@@ -64,7 +64,7 @@ Reference: `.claude/rules/moai/workflow/spec-workflow.md` § SPEC Complexity Tie
 
 Agent: manager-spec subagent
 
-Input: Approved plan from Phase 8, validated SPEC ID from Phase 9.
+Input: Approved plan from Phase 8, validated SPEC ID from Phase 9. Distinguish confirmed product requirements (Specification-first) from approved evidence collection (Evidence-first). Document the latter's hypothesis, limits and verification separately; approval to draft is not approval to run.
 
 File generation — **single writer, single-turn parallel Write**: `manager-spec` is the sole writer of every plan-phase artifact, and no second agent writes into `.moai/specs/SPEC-{ID}/` while it works. Within that single writer, issue one `Write` call per artifact in the SAME assistant turn (per `.claude/rules/moai/core/agent-common-protocol.md` § Parallel Execution) rather than one artifact per turn — the artifacts are independent files, so batching costs one turn instead of N. The artifact set is Tier-determined (Tier S = 2, Tier M = 3, Tier L = 5):
 
@@ -209,7 +209,7 @@ that enriches the review surface for the Implementation Kickoff Approval gate.
 and score-independent. The plan HTML report
 ENRICHES the review surface (inline prose → rich HTML); it does NOT replace the
 gate, does NOT auto-bypass it, and does NOT relax its three canonical options
-(run-phase entry / further review / abort) or the `(권장)` first-option label. A
+(run-phase entry / further review / abort). Option labels follow `askuser-protocol.md` § Recommendation Placement Principles. A
 plan-auditor PASS or a high skip-eligible score does NOT substitute for the gate.
 This emission step is additive only (AP-4).
 
@@ -221,7 +221,7 @@ plan HTML report is enrichment, not a gate.
 
 If verdict is FAIL:
 
-1. Delegate back to manager-spec: "Use the manager-spec subagent to revise .moai/specs/{SPEC-ID}/spec.md based on the review report at .moai/reports/plan-audit/{SPEC-ID}-review-{N}.md. Address all defects listed in the report. DO NOT implement any code."
+1. Delegate back to manager-spec: "Use the manager-spec subagent to revise .moai/specs/{SPEC-ID}/spec.md based on the review report at .moai/reports/plan-audit/{SPEC-ID}-review-{N}.md. Review every defect. Within approved scope, correct uniquely determined mechanical errors against cited authoritative text and reverify. Apply product changes only to the extent explicitly confirmed by the Founder. If repairs differ in scope or product effect, retain the finding and return a Blocker Report for Founder decision; never choose silently. DO NOT implement any code."
 
 2. After manager-spec revision, re-invoke plan-auditor: "Use the plan-auditor subagent to audit .moai/specs/{SPEC-ID}/ — this is iteration {N+1}. Previous review report: .moai/reports/plan-audit/{SPEC-ID}-review-{N}.md"
 
@@ -416,7 +416,7 @@ Tasks:
 ### HUMAN GATE: SPEC Quality Validation
 
 **Previous phase output:** Validated SPEC with quality score
-**Approval question:** Is the SPEC ready for execution mode selection and implementation?
+**Approval question:** Is the current implementation or evidence plan ready for mode selection and subsequent Kickoff review, without settling deferred product questions?
 **Cannot proceed until:**
 - [ ] SPEC quality gate shows PASS
 - [ ] No HARD rule violations detected
@@ -470,7 +470,7 @@ Options:
 
 Triggered when: User selects "Start Implementation" in Decision Point 3.
 
-Purpose: After SPEC creation, detect execution environment and present optimal implementation mode.
+Purpose: After SPEC creation, detect the execution environment and present available implementation modes with their constraints.
 
 **Step 1: Detect active LLM mode**
 Read `.moai/config/sections/llm.yaml` → `llm.team_mode` field:
@@ -486,14 +486,14 @@ Check `$TMUX` environment variable via Bash: `test -n "$TMUX" && echo "tmux" || 
 Preload: `ToolSearch(query: "select:AskUserQuestion")`.
 
 When tmux IS available: AskUserQuestion with 3 options (descriptions adapt to active_mode):
-- Option 1 (Recommended): Worktree + {active_mode}
-  - CC: "Create MoAI worktree with tmux session. All agents use Claude. Highest quality."
-  - GLM: "Create MoAI worktree with tmux session. All agents use GLM. Cost optimized."
-  - CG: "Create MoAI worktree with tmux session. Leader=Claude, Workers=GLM. Balanced quality-cost."
-- Option 2: Sub-agent Mode (sequential): Use sequential sub-agents. Best for simple, single-domain tasks. (Agent Teams in-process mode retired.)
+- Option 1: Worktree + {active_mode}
+  - CC: "Create MoAI worktree with tmux session. All agents use Claude."
+  - GLM: "Create MoAI worktree with tmux session. All agents use GLM."
+  - CG: "Create MoAI worktree with tmux session. Leader=Claude, Workers=GLM."
+- Option 2: Sub-agent Mode (sequential): Use sequential sub-agents in the current session without a separate tmux worktree session. (Agent Teams in-process mode retired.)
 
 When tmux is NOT available: AskUserQuestion with 1 option:
-- Option 1 (Recommended): Sub-agent Mode: Use sequential sub-agents for implementation. Tmux is not available for session isolation. (Agent Teams in-process mode retired.)
+- Option 1: Sub-agent Mode: Use sequential sub-agents for implementation. Tmux is not available for session isolation. (Agent Teams in-process mode retired.)
 
 **Step 4: Execute selected mode**
 - **Sub-agent mode**: Proceed to `/moai run SPEC-{ID} --solo`
@@ -524,7 +524,7 @@ All of the following must be verified:
 - Phase 12: GitHub Issue created and linked (only when `--issue` opt-in flag is set; default skips Issue creation)
 - Phase 13: Appropriate git action taken based on flags and user choice
 - Next steps presented to user
-- **Audit-ready signal**: Before transitioning to `/moai run`, append to `.moai/specs/SPEC-{ID}/progress.md`:
+- **Audit-ready signal** (current plan only; neither Run authorization nor final product acceptance): Before transitioning to `/moai run`, append to `.moai/specs/SPEC-{ID}/progress.md`:
   ```
   - plan_complete_at: {ISO-8601 timestamp}
   - plan_status: audit-ready

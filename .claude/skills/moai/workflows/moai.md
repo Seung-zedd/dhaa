@@ -130,7 +130,7 @@ User approval checkpoint via AskUserQuestion:
 After SPEC generation and before implementation:
 1. Present SPEC document and research.md to user for review
 2. User adds inline annotations/corrections to plan
-3. MoAI delegates to manager-spec: "Address all inline notes. DO NOT implement any code."
+3. MoAI delegates to manager-spec: "Review every note. Apply only explicitly confirmed Founder product decisions within scope; retain questions, explanations, hypotheses and provisional views as such. Return ambiguity to the orchestrator with the original ID and history. Reverify authorized, uniquely determined mechanical corrections. Developers may decide technical details within the approved contract. DO NOT implement any code."
 4. Repeat until user approves (maximum 6 iterations)
 5. Track iteration count: "Annotation cycle {N}/6"
 
@@ -142,6 +142,8 @@ The default pipeline declares these gates explicitly. Each is implemented by its
 
 1. **Plan-audit gate (plan-auditor)** — after Phase 2/1.5: the plan-auditor subagent independently audits the SPEC plan artifacts in a fresh context (bias prevention). FAIL/INCONCLUSIVE halts the pipeline and surfaces to the user.
 2. **Implementation Kickoff Approval (plan→run HUMAN GATE)** — presented exactly once per pipeline entry, at the plan→run boundary, via an orchestrator AskUserQuestion round. Score-independent: a plan-auditor PASS or skip-eligible score never bypasses it. A derived completion condition (router Step 2.8) does NOT authorize run-phase entry — only this gate does. All user preferences (tier, mode preference, PR strategy, chain scope) are drained at this gate.
+   - Apply the existing Class Gate and SPEC Review Decision Index (`spec-review-authority.md`); `DECIDED` and `POLICY-COVERED` require all nine applicability checks in §5.2. `REQUEST_EVIDENCE` and `TEMPORARY_VERDICT` authorize neither Run nor final policy. Require explicit Founder execution approval for the purpose, scope, provisional conditions, exclusions, stopping and verification criteria. Before Run verify mandatory prerequisites, security, isolation and data permissions; no real data without authorization.
+   - Specification-first and Evidence-first may share a SPEC only with separable approvals, dependencies and verification. Check requirements, APIs, schemas, shared state, cross-SPEC contracts and test assumptions. Hold direct and indirect dependents of pending judgments or failed mandatory gates. Continue only demonstrably independent, already authorized work within all controls, limits and stop instructions, without preempting policy. If impact cannot be bounded, stop the affected execution. Hold partial paths unless the executor demonstrably isolates them, including any `ac_converge` behavior.
 3. **Phase 4 Mode Selection (4-mode catalog)** — autonomous selection per `orchestration-mode-selection.md` §A, logged to progress.md; strictly downstream of Implementation Kickoff Approval. **sweep (workflow fan-out) operational entry**: selectable ONLY when the §C.3 capability gate holds — Implementation Kickoff Approval passed + all preferences collected + scope ≥ ~30 files with one uniform mechanical transform and no inter-file dependency + runtime ≥ v2.1.154 with workflows not disabled. Before launch, record the selection + gate confirmations in `progress.md` §F Phase 4 Mode Selection; then launch the fan-out from the orchestrator (scaling, not nesting) — workflow agents cannot prompt the user, so every needed decision must already be drained.
 4. **Sync-audit gate (sync-auditor)** — after Phase 5: the sync-auditor subagent scores the sync output in a fresh context (4-dimension). FAIL/INCONCLUSIVE halts the chain — the pipeline never auto-completes past a failing gate. On FAIL, the sync-auditor verdict carries a structured defect-list (finding id / file+location / severity / required fix); the orchestrator routes fixes directly (orchestrator-direct edit or a single re-delegation) and the confirming re-audit is scoped to the enumerated defect delta rather than a from-scratch full re-audit — within the existing iteration ceilings. Verdict authority stays with the sync-auditor: the delta scope reduces re-audit cost, and it never substitutes an orchestrator self-assessment for an auditor verdict.
 
@@ -183,6 +185,8 @@ Loop behavior (when --loop flag or workflow.yaml loop_prevention settings enable
 
 When the router recorded a completion condition (router Step 2.8) and the pipeline contract is `full-pipeline`, the orchestrator drives an autonomous completion loop AFTER Implementation Kickoff Approval. The loop operates ONLY downstream of that gate — entering the loop never substitutes for it.
 
+For evidence goals, stop at the approved collection boundary; never iterate to force a favorable result or converge unrelated product AC. Collection does not prove a hypothesis; support for a hypothesis does not confirm policy. Preserve failures and escalate unresolved decisions rather than widening the loop.
+
 **Lifecycle**:
 
 - **Entry**: post-kickoff only. The completion condition is armed via `/moai goal` when the goal engine is available (hooks enabled — the evaluator is the `stop-goal` Stop hook); otherwise the orchestrator evaluates the identical condition text per-turn (graceful degradation — no parallel evaluator).
@@ -201,8 +205,10 @@ When the router recorded a completion condition (router Step 2.8) and the pipeli
 
 **run→sync chaining policy (pipeline contract)**:
 
+Chaining grants no new decision or write authority. For pending judgments, report only authorized facts within document ownership and gate limits; hold affected changes and completion. Offer recommendations only on explicit request.
+
 - `full-pipeline` contract: run-phase completion auto-chains into sync, announced in the transcript — no additional approval round at the run→sync phase boundary (sync doc work is non-destructive; PR creation still follows Tier-based PR routing and its own gates). The HUMAN GATEs preserved INSIDE the sync workflow (`gate-sync-1` pre-sync quality, `gate-sync-2` documentation scope) still fire unchanged within the chained sync phase.
-- `single-phase` contract (explicit `run`/`sync` invocation): phase completion surfaces the chain as the "(Recommended)" first option of the existing next-step AskUserQuestion — the chain never fires silently.
+- `single-phase` contract (explicit `run`/`sync` invocation): phase completion surfaces the chain as a neutral option of the existing next-step AskUserQuestion — the chain never fires silently.
 - `factory` contract (Factory Mode, the `--factory` / `-f` entry switch on the session launchers): **extends** `full-pipeline` and defines no second chaining mechanism. It inherits the run→sync auto-chain verbatim, including the clause above that `gate-sync-1` and `gate-sync-2` still fire unchanged inside the chained sync phase, and adds exactly two deltas — a plan-phase chain head, and a verify exit gate at run-phase exit. Everything else about how phases chain is the inherited contract, unmodified. See `workflows/run/mode-orchestration.md` § Verify Exit Gate and `workflows/factory.md`.
 - Failing gates halt the chain: when the sync-audit gate returns FAIL/INCONCLUSIVE or the sync-phase quality gate blocks, the chain halts and escalates — the loop never auto-completes past a failing gate.
 
@@ -231,16 +237,16 @@ Mode selection:
 9. **Phase 1 (Research)**: Save research.md from Phase 1 Explore findings to SPEC directory
 10. **Phase 2 (Plan)**: manager-spec sub-agent
 10.5. **Phase 2 (Issue)**: Create GitHub Issue linked to SPEC (only when the `--issue` opt-in flag is set; default skips per the late-branch opt-in policy). See plan.md Phase 13.
-11. **Phase 3 (Annotate)**: Run annotation cycle (1-6 iterations) until user approves plan
+11. **Phase 3 (Annotate)**: Run annotation cycle (1-6 iterations) until user approves the current plan; neither annotations nor plan approval authorize Run or settle open product questions
 11.2. **Plan-audit gate**: plan-auditor independent audit of the plan artifacts (Pipeline Gates #1); FAIL/INCONCLUSIVE halts
-11.3. **Implementation Kickoff Approval**: plan→run HUMAN GATE — exactly once per pipeline entry, score-independent (Pipeline Gates #2). Merged round: presented in a single AskUserQuestion call carrying both this Kickoff question AND the Step 11.5 execution-shape question (multi-question, ≤4 questions per call). The Kickoff question offers run-phase entry (Recommended) / additional review / abort; merging co-locates the two questions into one blocking round-trip and never removes, weakens, or auto-bypasses the Kickoff gate — declining Kickoff halts run-phase entry exactly as a standalone round would
+11.3. **Implementation Kickoff Approval**: plan→run HUMAN GATE — exactly once per pipeline entry, score-independent (Pipeline Gates #2). Merged round: presented in a single AskUserQuestion call carrying both this Kickoff question AND the Step 11.5 execution-shape question (multi-question, ≤4 questions per call). The Kickoff question offers run-phase entry for the approved scope / additional review / abort; merging co-locates the two questions into one blocking round-trip and never removes, weakens, or auto-bypasses the Kickoff gate — declining Kickoff halts run-phase entry exactly as a standalone round would
 11.5. **Execution Mode Selection Gate**: co-located with Step 11.3 in the same single AskUserQuestion call (see 11.3) — shape preferences collected here feed Phase 4 mode selection (4-mode catalog, Pipeline Gates #3)
    - If `--team` flag: experimental — select execution_mode="agent-team" (Agent Teams layer; constraints per `orchestration-mode-selection.md` §C.1)
    - If `--solo` flag: Skip the execution-shape question (auto-select execution_mode="sub-agent"); the Kickoff question still rides its own round
    - Otherwise (no flag):
      - Read .moai/config/sections/llm.yaml → team_mode ("" = cc, "glm" = glm, "cg" = cg)
      - Bash: test -n "$TMUX" && echo "tmux" || echo "no-tmux"
-     - Merged AskUserQuestion (single call, with Step 11.3): Q1 Kickoff — run-phase entry (Recommended) / additional review / abort; Q2 execution shape — worktree+{mode} (Recommended if tmux available) | sub-agent
+     - Merged AskUserQuestion (single call, with Step 11.3): Q1 Kickoff — run-phase entry for the approved scope / additional review / abort; Q2 execution shape — worktree+{mode} (when tmux is available) | sub-agent
    - Worktree selected: Launch new tmux session in worktree dir, terminate current pipeline
    - Sub-agent selected: Pass execution_mode + active_mode to Phase 2
    - See plan.md Decision Point 3.5 for full option details
@@ -263,11 +269,11 @@ Mode selection:
    - worktree: Already running in isolated tmux+worktree session (Gate handled transition)
    - sub-agent: manager-develop (cycle_type=ddd or tdd, per quality.yaml constitution.development_mode)
    - Harness level determines phase skipping and evaluator involvement
-14. **Phase 5 (Sync)**: Always manager-docs sub-agent (sync phase is always sub-agent) — entered via auto-chain on a `full-pipeline` contract, or via the "(Recommended)" next-step option on a `single-phase` contract
+14. **Phase 5 (Sync)**: Always manager-docs sub-agent (sync phase is always sub-agent) — entered via auto-chain on a `full-pipeline` contract, or via the explicit next-step option on a `single-phase` contract
 14.5. **Sync-audit gate**: sync-auditor independent 4-dimension scoring (Pipeline Gates #4); FAIL/INCONCLUSIVE halts the chain
-15. Terminate with the Completion Report completion signal (or continue the Agentic Completion Loop while the completion condition is unmet)
+15. Report evidence collection separately from product completion. Link actual observations, failures and limitations in `progress.md` §E.2 to open question IDs. Preserve pending judgments for Founder review; neither test PASS nor collected evidence establishes engineering completion or product acceptance. Terminate only for the verified scope with the Completion Report completion signal (or continue the Agentic Completion Loop while the completion condition is unmet)
    - Full-pipeline completion close: when a `full-pipeline` contract completes successfully with no genuine pending decision, close with a clean completion statement and NO manufactured next-step question — the askuser-protocol § Completion-Report Next-Step Discipline "close with NO question" clause is the full-pipeline default. A genuine next-step decision, when one actually exists, still rides AskUserQuestion.
-   - `single-phase` contract completions keep the existing "(Recommended)" next-step chain question unchanged (Step 14 — the chain never fires silently)
+   - `single-phase` contract completions keep the explicit next-step chain question (Step 14 — the chain never fires silently)
 
 ---
 

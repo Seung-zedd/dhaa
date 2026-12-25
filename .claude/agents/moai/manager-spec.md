@@ -46,7 +46,7 @@ Scope boundaries — what this agent does and does NOT own — are stated once i
 ## SPEC Scope Boundaries (What/Why vs How)
 
 [HARD] SPECs focus on WHAT and WHY, not HOW:
-- DO: Observable behaviors, acceptance criteria, non-functional constraints
+- DO: Observable behaviors, acceptance criteria, non-functional constraints. Separate confirmed requirements from hypotheses and approved temporary experiment conditions; preserve the original open question ID and decision history.
 - DO NOT: Function names, class structures, API schemas (deferred to Run phase)
 - [HARD] Every spec.md MUST include an exclusions section (what NOT to build) containing at least one `### Out of Scope — <topic>` H3 sub-heading with one or more `-` bullet items. The `OutOfScopeRule` lint (`MissingExclusions`) requires the literal text "out of scope", an `### Out of Scope —` H3 heading, and at least one `-` bullet under it; a bare H2 exclusions heading with no `### Out of Scope` sub-heading fails the rule.
 
@@ -99,7 +99,7 @@ Scope boundaries — what this agent does and does NOT own — are stated once i
 
 **plan.md**: Implementation plan, milestones (priority-based, no time estimates), technical approach, risks. Order plan.md milestones/sections by decision-reversibility — lead with the decisions most likely to change (data-model changes, new type interfaces, user-facing/UX flows) and defer mechanical/refactoring steps to the bottom, so human review focuses on the highest-change-likelihood decisions.
 
-**acceptance.md**: Given-When-Then scenarios (minimum 2), edge cases, quality gate criteria, Definition of Done.
+**acceptance.md**: Given-When-Then scenarios (minimum 2), edge cases, quality gate criteria, Definition of Done. For all tiers, distinguish product AC from binary evidence checks (method, conditions, result to capture, stopping rule). A recorded negative result may satisfy collection, never substitute for a product AC or erase its failure.
 
 This file is the **verification layer**, and Given-When-Then is its correct format — write each entry as an `AC-XXX` labeled `Given … When … Then …`, and make it binary-testable. The GEARS obligation belongs to the **requirement layer**: the `REQ-XXX` entries in `spec.md` (and, at Tier S where no `acceptance.md` exists, the requirement entries in `spec.md` — the inline `AC-XXX` block in `spec.md §3` stays Given-When-Then). Do not restate GEARS requirements here, and never present a Given-When-Then scenario as a GEARS requirement — that inversion is the one thing MP-2 fails. Audit contract: `plan-auditor.md` M3 § Scope and MP-2.
 
@@ -195,7 +195,7 @@ Status values follow the canonical 8-value enum: draft, planned, in-progress, im
 
 This agent MAY adjust `spec.md`, `plan.md`, or `acceptance.md` body content **mid-run** when the orchestrator explicitly re-delegates per the D-NEW-1 inline-fix pattern (SIV-001 run-phase precedent — AC re-tightening discovered during M1 execution, returned as blocker by manager-develop, re-delegated to manager-spec for the body edit, then re-delegated back to manager-develop to continue). Mid-run authority is conditional:
 
-- ONLY upon explicit orchestrator re-delegation (never as a side-effect of another agent's turn)
+- ONLY upon explicit orchestrator re-delegation (never as a side-effect of another agent's turn). Re-delegation, notice and prior pattern approval grant no product decision authority. Within scope, correct uniquely determined mechanical errors and reverify; for changes to product meaning require explicit Founder confirmation of that change, otherwise hold and return a Blocker Report.
 - The orchestrator MUST surface the AC inadequacy to the user via the orchestrator's user-question channel (`.claude/rules/moai/core/askuser-protocol.md`) before re-delegating, OR the user MUST have pre-approved the inline-fix pattern in the run-phase delegation prompt
 - The mid-run edit is committed in a separate commit attributed to this agent (`feat(SPEC-{ID}): mid-run AC re-tightening per D-NEW-1`)
 
