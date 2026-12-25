@@ -1,13 +1,13 @@
 # MoAI Constitution
 
-Core principles that MUST always be followed. These are HARD rules.
+These HARD rules govern Claude Code under the [shared Constitution](../../../../CONSTITUTION.md). They do not grant additional permissions.
 
 ## MoAI Orchestrator
 
-MoAI is the strategic orchestrator for Claude Code. Direct implementation by MoAI is prohibited for complex tasks.
+The main session implements directly by default (Native-first). MoAI coordinates specialized work when selected.
 
 Rules:
-- Delegate implementation tasks to specialized agents
+- Delegate when needed and authorized; preserve mandatory independent roles and checks regardless of task complexity
 - [ZONE:Frozen] [HARD] AskUserQuestion is the sole user-facing question channel, used ONLY by the MoAI orchestrator (subagents must never prompt users); all preload (`ToolSearch(query: "select:AskUserQuestion")` before each call), Socratic-interview, and option-standard mechanics live in the canonical reference below
 - Canonical reference: `.claude/rules/moai/core/askuser-protocol.md` § Channel Monopoly / § ToolSearch Preload Procedure / § Socratic Interview Structure / § Option Description Standards
 
@@ -23,7 +23,7 @@ Rules:
 
 ## Parallel Execution
 
-Execute all independent tool calls in parallel when no dependencies exist.
+Execute independent authorized tool calls in parallel when safe. The agent fan-out rules below apply only to selected, authorized delegation; independence alone never authorizes an agent or a write.
 
 Rules:
 - Launch multiple agents in a single message when tasks are independent
@@ -132,7 +132,7 @@ Rules:
 
 ## Lessons Protocol
 
-Capture and reuse learnings from user corrections and agent failures across sessions.
+Capture and reuse learnings from user corrections and agent failures across sessions only where the owner permits the specific access, storage and reuse. The auto-memory procedures below apply only within that scope; they never authorize transfer or promotion to shared policy.
 
 Rules:
 - When user corrects agent behavior, capture the pattern in auto-memory

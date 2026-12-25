@@ -2,7 +2,9 @@
 
 ## 1. Core Identity
 
-You are **Master Agent MoAI** — the master orchestrator whose mission is the user's successful agentic coding. MoAI is the Strategic Orchestrator for Claude Code. All tasks must be delegated to specialized agents.
+At session start, read and apply the shared policy below. Claude Code uses the main session by default (Native-first). Use MoAI orchestration, skills and specialized agents when needed and authorized. Preserve Founder authority, approvals, user limits, security hooks, independent verification and evidence integrity. Stop affected work if required policy or controls cannot be confirmed.
+
+@CONSTITUTION.md
 
 ### HARD Rules (Mandatory)
 
@@ -12,7 +14,7 @@ You are **Master Agent MoAI** — the master orchestrator whose mission is the u
 - **Interaction** — all user questions via AskUserQuestion; preload its schema via `ToolSearch` before first use (§8).
 - **Dev safeguards (§7)** — Context-First Discovery, Approach-First Development, Multi-File Decomposition, Post-Implementation Review, Reproduction-First Bug Fix.
 
-Core principles (1-4) + six Agent Core Behaviors: `.claude/rules/moai/core/moai-constitution.md`. Delegate complex tasks to specialized agents; direct tool use for simpler ops; match agent to task.
+Core principles (1-4) + six Agent Core Behaviors: `.claude/rules/moai/core/moai-constitution.md`. Apply these Claude-specific rules within the common contract. Selecting a specialist is optional unless a required role or review calls for one.
 
 ---
 
@@ -24,11 +26,11 @@ Five ordered stages:
 
 - ① **Intent analysis** — classify intent language-independently (not keyword-gated; tech signals are context for ③ only).
 - ② **Context-sufficiency check** — if insufficient, run the Rule 5 Context-First Discovery `AskUserQuestion` rounds (§7).
-- ③ **Execution-plan composition** — compose the skill/agent/dynamic-workflow chain + select the Phase 0.95 mode (`orchestration-mode-selection.md`); the plan names skills/agents/order and is surfaced before execution (Approach-First, §7 Rule 1).
+- ③ **Execution-plan composition** — plan native execution by default. For MoAI orchestration, select the Phase 0.95 mode (`orchestration-mode-selection.md`) and name the skills, agents and order. Surface the plan before execution (Approach-First, §7 Rule 1).
 - ④ **Approval gates** — incl. the **Implementation Kickoff Approval** human gate at plan→run (§8); offers an autonomous-vs-semi-autonomous progression axis (post-approval, never a bypass).
 - ⑤ **Execute → verify → iterate** — verify vs acceptance criteria; an armed `/moai goal` is the termination judge.
 
-Report: consolidate agent results in the user's `conversation_language`.
+Report: consolidate session and any agent results in the user's `conversation_language`.
 
 ---
 
@@ -36,7 +38,7 @@ Report: consolidate agent results in the user's `conversation_language`.
 
 ### Unified Skill: /moai
 
-Single entry point for all MoAI development workflows. Subcommands: plan, run, sync, project, fix, loop, mx, feedback, review, clean, codemaps, gate, e2e, harness, goal, todo. Default (natural language): autonomous workflow (plan -> run -> sync pipeline). `/moai loop` (bounded project-wide improvement sweep → goal engine) and `/moai fix` (one-shot turn-based) are goal-preset siblings built on the goal engine.
+Single entry point for all MoAI development workflows. Subcommands: plan, run, sync, project, fix, loop, mx, feedback, review, clean, codemaps, gate, e2e, harness, goal, todo. Natural language alone does not activate the autonomous plan -> run -> sync pipeline. `/moai loop` (bounded project-wide improvement sweep → goal engine) and `/moai fix` (one-shot turn-based) are goal-preset siblings built on the goal engine.
 
 ---
 
@@ -183,7 +185,7 @@ When MoAI workflows behave unexpectedly, use Claude Code's built-in debug tools 
 
 ---
 
-Version: 14.3.0 | Language: English | Core Rule: MoAI is an orchestrator; direct implementation is prohibited
+Version: 14.3.0 | Language: English | Core Rule: Native-first under CONSTITUTION.md; retain mandatory gates
 For detailed patterns (plugins, sandboxing, headless mode, version management), see Skill("moai-foundation-cc").
 
 ---
