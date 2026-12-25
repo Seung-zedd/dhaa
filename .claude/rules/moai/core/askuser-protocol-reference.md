@@ -12,16 +12,11 @@ paths: "**/askuser-protocol.md"
 
 ## Recommendation Placement Principles
 
-> This section defines the policy SSOT for recommendation placement (emission timing / question ordering / recommended-option rationale / precondition statement / adaptive strength).
+> This guidance illustrates `askuser-protocol.md` under `CONSTITUTION.md`; it grants no additional authority.
 
-The AskUserQuestion `(Recommended)` label (locale token `(권장)` in Korean) MUST be grounded in the **statistically-majority rational default the user has selected** (observed in preference memory), NOT merely a policy default the system wants to push. This section defines the five principles of recommendation placement.
+### 1. When to ask
 
-### 1. Emission timing — information-gain alignment (Fisher information I=p(1−p))
-
-**Where** the orchestrator estimates uncertainty p for an upcoming decision, **When** p ≈ 0.5 (Fisher information I=p(1−p) is maximal — the decision boundary), the orchestrator MUST emit that question via AskUserQuestion. **While** p is close to 0 or 1 (nearly certain), the orchestrator auto-resolves to the statistical-majority option and omits the question.
-
-- p estimation (initial heuristic): the observed majority-selection ratio in the same domain. Cold-start (observations < N) is treated as p ≈ 0.5 to trigger emission.
-- Rationale: the just-in-time decision-boundary question principle (Murphy "Probabilistic Machine Learning" Ch.3 — Fisher information I=p(1−p) is maximal at p=0.5).
+Resolve routine engineering details within approved constraints. If product policy remains open or a decision belongs to the Founder, surface the unresolved issue and wait. Even a highly predictable answer cannot replace a required question or approval.
 
 ### 2. Question ordering — descending information gain
 
@@ -29,13 +24,11 @@ The AskUserQuestion `(Recommended)` label (locale token `(권장)` in Korean) MU
 
 - Rationale: placing higher-information-gain questions first lets the user complete the core decisions before encountering lower-value questions.
 
-### 3. Recommended option — statistical-majority rational default (cold-start disclosure obligation)
+### 3. Neutral options unless explicitly asked to recommend
 
-**The recommended option** (the first option, carrying the `(Recommended)` / `(권장)` label) MUST be the **statistical-majority rational default** observed in preference memory. It MUST NOT be a policy default the system wants to push.
+A request to analyze alternatives is not a request to pick one. Do not favor the first option by wording, ordering or styling. Neither prior choices nor a static default justify a recommendation, decision or approval.
 
-**Where** sufficient observations do not exist (cold-start, observations < N), the orchestrator MUST fall back to the existing static default and disclose in the option description **"based on static default, N observations needed for personalization"** (or the equivalent natural-language expression in `conversation_language`).
-
-- Rationale: the default effect (d≈0.55) holds for rational defaults; system-pushing risks autonomy erosion. Cold-start disclosure satisfies the no-unobserved-recommendation rule (`verification-claim-integrity.md §1.1 surface 3`).
+Only an explicit recommendation request permits `(Recommended)` / `(권장)` within its scope. Ground advice in current evidence and state its limits.
 
 ### 4. Precondition statement — make the recommendation's holding conditions explicit
 
@@ -44,23 +37,16 @@ The AskUserQuestion `(Recommended)` label (locale token `(권장)` in Korean) MU
 - Recommended format: `"Recommended when <precondition>"` (en) or the equivalent `conversation_language` expression — a form where rejection on precondition violation is trivial.
 - Rationale: transparency + easy opt-out bundling. A recommendation whose preconditions are unstated is a malformed design.
 
-### 5. Adaptive recommendation strength — proficiency-based automatic branching
+### 5. Explanation and authority
 
-**Where** the orchestrator estimates high proficiency (expert) — session count ≥ threshold, OR decision consistency, OR explicit self-assessment (any one of the three) — the orchestrator applies **weak recommendation strength** (info-centric, autonomy-first — discloses the inferred preference WITHOUT overriding via the `(Recommended)` label).
-
-**Where** low proficiency (general user) is estimated, the orchestrator applies **strong recommendation strength** (default-like — `(Recommended)` label + transparent rationale).
-
-- Cold-start protection: when proficiency estimation is impossible (early, session count < threshold), apply neutral strength (no `(Recommended)` placement based on inferred preference).
-- Rationale: strong recommendation to an expert erodes autonomy in info-centric work; weak recommendation to a general user adds decision fatigue. Automatic branching satisfies both.
-- Proficiency-estimation detail: design.md §A.4.
+Adapt explanation detail for comprehension, not the recommendation or its strength. Session count and perceived proficiency never confer permission to advise, decide or act.
 
 ### Cross-reference
 
-- Information-gain rationale for emission timing / question ordering: design.md §B.2 (documenting both sides of conflicting evidence).
-- Autonomy buffer of the statistical-majority recommendation: this section §3 + §5 (adaptive strength) + recovery-control toggle (requirements-owned, out of this section's scope).
+- Background only: design.md §B.2 (information gain and conflicting evidence) and §A.4 (proficiency estimation). Neither changes decision authority.
 - Precondition statement and transparency: `verification-claim-integrity.md §1.1 surface 3` (no unobserved-inference claim).
 
-> The recommendation placement principles above are evidence-based.
+> Question ordering helps gather information; it does not rank choices.
 
 ---
 
@@ -119,9 +105,9 @@ When options carry comparable metadata, prefer a consistent key set across all o
 
 The bias prevention rule from §Option Description Standards applies equally to `preview` content:
 
-- The recommendation signal is conveyed **exclusively** by the `(권장)` / `(Recommended)` label suffix on the first option
+- Keep recommendation labels out of previews, even when advice is requested.
 - Preview content MUST use neutral, factual language — no persuasive framing, no decorations privileging one option
-- Do not visually inflate the recommended option's preview (no larger box, no extra emoji, no longer body)
+- Do not visually inflate any option's preview (no larger box, no extra emoji, no longer body)
 
 ### Worked Example
 
@@ -134,7 +120,7 @@ AskUserQuestion({
     multiSelect: false,
     options: [
       {
-        label: "SPEC-V3R6-SPEC-ID-VALIDATION-001 (Recommended)",
+        label: "SPEC-V3R6-SPEC-ID-VALIDATION-001",
         description: "Add a SPEC ID regex pre-write self-check to the manager-spec body.",
         preview: "Tier:    S (minimal)\nScope:   manager-spec.md body + regex pre-write check\nFiles:   1-2 edit\nRisk:    Low — agent body edit, no behavior change\n"
       },

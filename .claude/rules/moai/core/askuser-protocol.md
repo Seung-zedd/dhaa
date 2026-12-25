@@ -4,12 +4,12 @@ description: Canonical reference for AskUserQuestion-only interaction protocol, 
 
 # AskUserQuestion Protocol — Canonical Reference
 
-> This file is the **single source of truth** for AskUserQuestion interaction rules.
+> Under `CONSTITUTION.md`, this file is the **single source of truth** for AskUserQuestion interaction rules.
 > Cross-referenced by: CLAUDE.md §8, moai-constitution.md §MoAI Orchestrator, agent-common-protocol.md §User Interaction Boundary, output-styles/moai/moai.md §3/§10.
 >
 > **Loading scope**: Intentionally always-loaded (no `paths:` restriction). The orchestrator may compose an `AskUserQuestion` on any non-trivial turn, so the channel-monopoly rule and the ToolSearch deferred-tool preload procedure must be available every session.
 >
-> **Detail companion**: `askuser-protocol-reference.md` (paths-scoped to this file) — recommendation-placement evidence base, preview-field usage catalogue, and the Non-ASCII encoding root-cause mechanism / pollution-loop detail. Read it when those details are needed.
+> **Detail companion**: `askuser-protocol-reference.md` (paths-scoped to this file) — recommendation-placement guidance, preview-field usage catalogue, and the Non-ASCII encoding root-cause mechanism / pollution-loop detail. Read it when those details are needed.
 
 ---
 
@@ -61,7 +61,7 @@ When a Stage 1 Clarify trigger is satisfied (see §Ambiguity Triggers and Except
 
 1. **Round limit**: Maximum 4 questions per `AskUserQuestion` call (Claude Code hard limit)
 2. **Option limit**: Maximum 4 options per question (Claude Code hard limit)
-3. **First option label**: MUST carry the `(권장)` (Korean) or `(Recommended)` (English) suffix to signal the recommended choice
+3. **Option labels**: Neutral by default; position implies no preference. See § Recommendation Placement Principles.
 4. **Language**: All question text, option labels, and option descriptions MUST be in the user's `conversation_language` (read from `.moai/config/sections/language.yaml`)
 5. **Round progression**: Each subsequent round MUST narrow ambiguity by building on previous answers — repeating the same question is prohibited
 6. **Termination condition**: Rounds continue until intent clarity reaches 100%; the interview MUST NOT end prematurely
@@ -80,19 +80,17 @@ Each option description MUST include:
 2. **Side effects and risks**: Any follow-on consequences, risks, or irreversibility
 3. **Quantitative information** (where applicable): Token cost, latency, file count, etc. (e.g., "saves ~30K tokens", "modifies 5 files")
 
-**Bias prevention**: Option descriptions MUST use neutral, factual language — no persuasive or deprecating tone. The recommendation signal is conveyed **exclusively** through the `(권장)` / `(Recommended)` label suffix on the first option; descriptions must not phrase the recommended option more favorably or the non-recommended options more negatively than the facts justify. ("This is the best approach because..." is bias — state facts only.)
+**Bias prevention**: Option descriptions MUST use neutral, factual language — no persuasive or deprecating tone. Even when advice is requested, describe comparable benefits, costs and limitations on the same terms for every option. ("This is the best approach because..." is bias — state facts only.)
 
 ---
 
 ## Recommendation Placement Principles
 
-The `(Recommended)` / `(권장)` label MUST be grounded in the statistically-majority rational default the user has actually been observed to select — never a policy default the system wants to push. Five principles bind its placement; the reasoning, the evidence base, and the worked detail live in `askuser-protocol-reference.md` § Recommendation Placement Principles.
-
-1. **Emission timing.** Ask when the decision is genuinely uncertain (estimated p ≈ 0.5, where information gain peaks). When the outcome is nearly certain, auto-resolve to the majority option and omit the question.
-2. **Question ordering.** Within one call, order questions by descending information gain — the highest-gain question first.
-3. **Recommended option = observed majority.** Where observations are insufficient (cold start), fall back to the static default AND disclose that in the option description ("based on static default, N observations needed for personalization", or its `conversation_language` equivalent). An undisclosed cold-start recommendation is an unobserved-recommendation claim (`verification-claim-integrity.md` §1.1 surface 3).
-4. **Precondition statement.** The recommended option's `description` MUST state the condition under which the recommendation holds ("Recommended when <precondition>"), so the user can reject it immediately when the precondition does not apply.
-5. **Adaptive strength.** High estimated proficiency → weak recommendation (disclose the inferred preference, omit the label). Low proficiency → strong recommendation (label + transparent rationale). Proficiency unknown (early sessions) → neutral: place no inferred-preference label at all.
+1. **Decision authority.** Make engineering decisions within approved implementation constraints without escalating routine details. Flag unresolved product policy and Founder-only judgments; wait for the Founder before applying them.
+2. **Question ordering.** Within one call, order questions by descending information gain. This does not rank options or waive required questions.
+3. **Request scope.** Analyze only on request. `NEED_ANALYSIS` alone calls for analysis without advice. Recommend only on explicit request (`REQUEST_RECOMMENDATION`), even for technical choices. Never infer advice, decisions or permission from past choices, defaults, confidence or proficiency.
+4. **Requested advice.** Only within that request may an option carry `(Recommended)` / `(권장)`. State the evidence, preconditions and limits in its `description`. See `askuser-protocol-reference.md` § Recommendation Placement Principles.
+5. **Approval.** Advice is not a decision. Apply only confirmed decisions within approved scope. A decision alone does not authorize implementation; staging, commit, push, PR and merge each require separate authorization.
 
 ---
 
@@ -104,7 +102,7 @@ The `preview` field renders a monospace block beside the option list, switching 
 - **Skip it** when labels and descriptions already suffice — yes/no confirmations, permission grants, continue/abort gates
 - [HARD] **Single-select only.** `preview` is silently dropped when `multiSelect: true`. If multi-select is required, put the content in richer `description` text instead
 - **Keep it short.** The preview pane does not scroll; content past roughly 12 lines is truncated with no way to reach it
-- **Bias prevention is inherited.** The recommendation signal is carried *only* by the `(Recommended)` / `(권장)` label; preview content stays neutral and factual
+- **Bias prevention is inherited.** Keep previews neutral and factual even when a recommendation is explicitly requested
 
 ---
 
@@ -195,6 +193,8 @@ This section is the **single source of truth** for Stage 1 Clarify trigger condi
 4. Command invocation with all required arguments provided — no ambiguity
 5. Continuation of previously confirmed work in the same session — intent already established
 
+These exceptions skip clarification only, never a required judgment, approval or control.
+
 ### The Unknowns 4-Quadrant Lens
 
 Classify the ambiguity by **user blind spot** (Known-Knowns / Known-Unknowns / Unknown-Knowns / Unknown-Unknowns):
@@ -209,11 +209,11 @@ Classify the ambiguity by **user blind spot** (Known-Knowns / Known-Unknowns / U
 ```
 Trigger detected
   → Step 1: ToolSearch(query: "select:AskUserQuestion")   [deferred tool preload]
-  → Step 2: Compose AskUserQuestion round (≤4 Q, ≤4 options, (권장) first, conversation_language)
+  → Step 2: Compose AskUserQuestion round (≤4 Q, ≤4 options, neutral by default, conversation_language)
   → Step 3: Send AskUserQuestion, collect responses
   → Step 4: Assess intent clarity (100% required)
   → Step 5: If <100%: go to Step 1 with narrowed questions
-             If 100%: consolidate report → final confirmation → execute
+             If 100%: consolidate report → final confirmation → execute only within verified authority and controls
 ```
 
 ---
@@ -239,7 +239,7 @@ Free-form interrogative prose in the response body MUST NOT be used as a substit
 - A markdown option list in prose (`- **A**: … / - **B**: … / - **C**: …`)
 - An inline question at the end of a response paragraph ("I've completed the changes. Should I create a PR now?")
 
-**Correct pattern**: `ToolSearch(query: "select:AskUserQuestion")` → `AskUserQuestion({ questions: [{ question, header, options: [{ label: "... (Recommended)", description: "..." }, ...] }] })`.
+**Correct pattern**: `ToolSearch(query: "select:AskUserQuestion")` → `AskUserQuestion({ questions: [{ question, header, options: [{ label: "...", description: "..." }, ...] }] })`.
 
 ### Completion-Report Next-Step Discipline
 
@@ -247,7 +247,7 @@ Free-form interrogative prose in the response body MUST NOT be used as a substit
 
 A completion report has exactly TWO valid closes:
 
-1. **Route a genuine next-step decision through `AskUserQuestion`** — preload, then ask, so the user selects-and-enters instead of typing. The recommended option carries the `(Recommended)` / `(권장)` label.
+1. **Route a genuine next-step decision through `AskUserQuestion`** — preload, then ask, so the user selects-and-enters instead of typing. Use neutral options unless advice was explicitly requested; defer the question on report-only turns.
 2. **Close with NO question** — a clean completion statement (what was done, the evidence, the current state). When no decision is actually required, do NOT manufacture a next-step question; an unneeded prompt is noise.
 
 "Ask through `AskUserQuestion`, or do not ask" — there is no third "ask in prose" option. The convenience rationalization "a short trailing next-step question on a finished report can be plain prose" is the exact failure mode this clause forbids.

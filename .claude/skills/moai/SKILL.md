@@ -339,14 +339,14 @@ Before executing plan, run, sync, fix, loop, or default workflows, verify projec
 
 Question: Project documentation not found. Would you like to create it first?
 Options:
-- Create project documentation (Recommended): Generates product.md, structure.md, tech.md through a guided interview. This helps MoAI understand your project context for better results in all subsequent workflows.
-- Skip and continue: Proceed without project documentation. MoAI will have less context about your project.
+- Create project documentation: Run a guided interview to generate product.md, structure.md and tech.md. This adds an upfront interview step and provides documented project context for subsequent workflows.
+- Skip and continue: Continue without the upfront interview. Subsequent workflows will rely on existing project context without these newly generated documents.
 
 This check does NOT apply to: project, feedback subcommands.
 
 [HARD] Beginner-Friendly Option Design:
 All AskUserQuestion calls throughout MoAI workflows MUST follow these rules:
-- The first option MUST always be the recommended choice, clearly marked with "(Recommended)" suffix
+- Follow `askuser-protocol.md` § Recommendation Placement Principles: present neutral options by default. Recommend only on explicit request, including for technical choices.
 - Every option MUST include a detailed description explaining what it does and its implications
 
 Step 2.8 - Requirement Analysis & Completion Condition:
@@ -354,7 +354,7 @@ Before loading the workflow body (Step 3), produce a requirement-analysis record
 
 1. **Requirement summary** (1-3 sentences): what the user asked for, restated in the orchestrator's own words.
 2. **Completion condition**: the end state that means "done". Where the condition is machine-verifiable (test exit code, lint-clean state, grep count, bounded turn count), express it in `/moai goal`-compatible form per `.claude/rules/moai/workflow/goal-directive.md` (one measurable end state + a stated check + a bound clause). Do NOT invent a parallel evaluator: arm the condition via `/moai goal` when the goal engine is available (hooks enabled — the evaluator is the `stop-goal` Stop hook); otherwise the orchestrator evaluates the identical condition text per-turn (graceful degradation — no new machinery).
-3. **Pipeline contract**: `full-pipeline` (default natural-language route — run-phase completion auto-chains into sync) or `single-phase` (explicit `run`/`sync` subcommand — chaining is offered as the "(Recommended)" next-step option, never fired silently).
+3. **Pipeline contract**: `full-pipeline` (default natural-language route — run-phase completion auto-chains into sync) or `single-phase` (explicit `run`/`sync` subcommand — chaining is offered as a neutral next-step choice, never fired silently).
 4. **Orchestration-shape pre-signal**: an early input to the Phase 4 4-mode selection (`orchestration-mode-selection.md` §A) — noted here, decided at Phase 4.
 
 Trivial-scope exemption: skip this step entirely for `feedback`, `gate`, `codemaps`, `sync` status mode, and any Stage-1-Clarify exception per `askuser-protocol.md` § Ambiguity Triggers and Exceptions.
@@ -383,7 +383,7 @@ Step 9 - Declare Completion:
 When all workflow phases complete successfully, state that the workflow is complete in the Completion Report (banner / prose) so the result is unambiguous.
 
 Step 10 - Guide Next Steps:
-Use AskUserQuestion to present the user with logical next actions based on the completed workflow.
+End a requested report, analysis or explanation without a decision question. Otherwise, use AskUserQuestion only when a next-step decision is needed, following the option rules above.
 
 ---
 

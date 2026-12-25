@@ -31,13 +31,13 @@ Purpose: Gather missing context through a structured, topic-focused interview be
 
 For each round:
 
-1. Formulate 3 recommended options relevant to the current topic and the user's request context.
+1. Formulate 3 relevant choices with comparable descriptions of outcomes and constraints. Keep them neutral unless the user explicitly requests a recommendation; follow `askuser-protocol.md` § Recommendation Placement Principles.
 2. Preload `ToolSearch(query: "select:AskUserQuestion")`, then present via AskUserQuestion with 3 explicit options (Claude Code auto-appends a 4th "Other" option for free-form answers — do not add a manual duplicate):
-   - Option 1: [Recommended based on context] (Recommended): [Detailed description of this answer]
-   - Option 2: [Alternative]: [Description]
-   - Option 3: [Alternative]: [Description]
+   - Option 1: [Choice A]: [Outcome and constraints]
+   - Option 2: [Choice B]: [Outcome and constraints]
+   - Option 3: [Choice C]: [Outcome and constraints]
 3. Record the user's answer.
-4. Re-evaluate clarity score after each round.
+4. Re-evaluate clarity score after each round. Ending the interview neither settles open judgments nor grants execution approval.
 5. If updated clarity score drops to 3 or below: end the loop early (user's answers added no useful information).
 6. If updated clarity score reaches 8 or above: end the loop early (sufficient clarity achieved).
 7. Display round counter: "Interview round {N}/{max_rounds}"
@@ -116,7 +116,7 @@ Output: `.moai/specs/SPEC-{ID}/research.md` containing:
 - Existing patterns and conventions discovered
 - Reference implementations found (internal codebase or documented patterns)
 - Risks, constraints, and implicit contracts identified
-- Recommendations for the implementation approach
+- Findings, constraints and implementation alternatives; recommend an approach only on explicit request, with evidence, preconditions and limits
 
 ### Phase 7: Design Direction (Conditional)
 
@@ -193,7 +193,7 @@ Preload: `ToolSearch(query: "select:AskUserQuestion")`.
 Tool: AskUserQuestion (at orchestrator level only)
 
 Options:
-- Proceed with SPEC Creation (Recommended): Plan is approved, continue to Phase 9 then Phase 10
+- Proceed with SPEC Creation: Approve the plan and continue to Phase 9 then Phase 10 only after all Human Gate conditions are met
 - Annotate Plan: Add inline notes to plan.md for revision (starts annotation cycle)
 - Save as Draft: Save plan.md with status draft, create commit, print resume command, exit
 - Cancel: Discard plan, exit with no files created
