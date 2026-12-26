@@ -12,6 +12,7 @@ DHAA-authored material is licensed under the [MIT License](LICENSE). Third-party
 |---|---|---|
 | [MoAI-ADK](https://github.com/modu-ai/moai-adk) | Apache License 2.0 | Current reference implementation and interoperability target |
 | [Oh My OpenAgent (OMO)](https://github.com/code-yeongyu/oh-my-openagent) | Sustainable Use License 1.0 | Interoperability and harness-agnostic experiment target |
+| [ECC](https://github.com/affaan-m/ECC) | MIT at the repository root (copyright 2026 Affaan Mustafa); component-specific terms apply | Research and reference target; prospective selective-porting target. Reviewed `ecc-universal@2.2.3` at commit `88e768f5966094ce7ee163d205ce61c0a566ae31`. See [LICENSING.md](LICENSING.md#future-selective-ports). |
 
 ## License Boundaries
 
